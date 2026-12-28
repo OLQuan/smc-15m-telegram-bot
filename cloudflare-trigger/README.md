@@ -13,7 +13,7 @@ GitHub's built-in `schedule` trigger has been firing late or not at all, so this
 - A regular Workers Cron Trigger is **not** used because the account's 5 free cron-trigger slots are already taken by another Worker (`ema200-sweep-reclaim-bot`, which uses 5 staggered crons to run every 3 minutes). If you ever free a slot, uncomment `[triggers] crons = ["*/15 * * * *"]` in `wrangler.toml` — the `scheduled` handler is already there as a second, redundant clock.
 - Endpoints:
   - `GET /` or `/health` — public JSON health check (no secrets)
-  - `GET /status` — `Authorization: Bearer <TRIGGER_KEY>` → next alarm, pending deletions, GitHub/Telegram configured?
+  - `GET /status` — `Authorization: Bearer <TRIGGER_KEY>` → next alarm, pending deletions, last 5 deletion results (`recent_deletes`: `{message_id, ok, attempts, at_utc}`), GitHub/Telegram configured?
   - `POST /arm` — same auth → arm the alarm for the next quarter-hour if it isn't already armed
   - `POST /trigger` — same auth → arm if needed + dispatch a scan now (for testing)
   - `POST /schedule-delete` — same auth → body `{"message_id": 123, "delete_after_utc": "2026-12-28T19:20:35+00:00"}` (or `{"message_id": 123, "ttl_sec": 300}`) → delete that Telegram message then

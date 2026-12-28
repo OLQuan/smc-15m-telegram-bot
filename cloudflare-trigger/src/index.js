@@ -208,6 +208,19 @@ export class Scheduler extends DurableObject {
       } else {
         console.error(JSON.stringify({ event: "delete", message_id: p.message_id, ok: false, permanent: r.permanent, attempt, will_retry: !drop, error: r.error }));
       }
+      if (drop) {
+        // Remember the outcome so GET /status can show whether the last notice really disappeared.
+        const history = (await this.ctx.storage.get("recent_deletes")) || [];
+        history.push({
+          message_id: p.message_id,
+          ok: Boolean(r.ok),
+          permanent: Boolean(r.permanent),
+          attempts: attempt,
+          at_utc: new Date().toISOString(),
+          ...(r.ok ? {} : { error: r.error || "unknown" }),
+        });
+        await this.ctx.storage.put("recent_deletes", history.slice(-10));
+      }
       if (!drop) {
         remaining.push({ ...p, attempts: attempt, delete_at_ms: Date.now() + DELETE_RETRY_MS });
       }
@@ -245,11 +258,13 @@ export class Scheduler extends DurableObject {
     const alarm = await this.ctx.storage.getAlarm();
     const pending = await this._pending();
     const lastSlot = await this.ctx.storage.get("last_dispatch_slot");
+    const recent = (await this.ctx.storage.get("recent_deletes")) || [];
     return {
       alarm_utc: alarm ? new Date(alarm).toISOString() : null,
       pending: pending
         .map((p) => ({ message_id: p.message_id, delete_at_utc: new Date(p.delete_at_ms).toISOString(), attempts: p.attempts || 0 }))
         .sort((a, b) => a.delete_at_utc.localeCompare(b.delete_at_utc)),
+      recent_deletes: recent.slice(-5),
       last_dispatch_slot_utc: lastSlot ? new Date(lastSlot).toISOString() : null,
     };
   }
