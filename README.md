@@ -180,6 +180,28 @@ Things to know about the free GitHub option:
 - **Run only one runner per Telegram chat** (Option A **or** Option B, not both; or use a different `TELEGRAM_CHAT_ID`). Each has its own `state.json`.
 - The workflow needs Actions enabled (default) and write permission for `GITHUB_TOKEN`: `permissions: contents: write` is set in the YAML, and the repo setting **Settings → Actions → General → Workflow permissions** must be "Read and write permissions" (set on the deployed repo via the API).
 
+#### If GitHub's own schedule does not fire (known GitHub issue) — reliable free external trigger
+
+GitHub's `schedule` event is best-effort and has been unreliable platform-wide (runs hours late or never created at all, with no error). Symptoms: **Actions** shows no `schedule` runs while **Run workflow** works instantly and `state.json` stops updating. GitHub recommends nothing better than waiting; the practical fix is an outside clock that calls the workflow every 15 minutes:
+
+1. **Create a fine-grained GitHub token limited to this repository:**
+   - GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**
+   - **Repository access:** Only select repositories → `smc-15m-telegram-bot`
+   - **Permissions → Repository permissions → Actions: Read and write** (the only permission the dispatch call needs)
+   - Set an **expiration** (e.g. 1 year) and put a reminder in your calendar — an expired token makes the trigger fail (cron-job.org can email you when a run fails).
+2. **Sign up / log in at https://cron-job.org → Create cronjob:**
+   - **URL:** `https://api.github.com/repos/OLQuan/smc-15m-telegram-bot/actions/workflows/smc-bot.yml/dispatches`
+   - **Schedule:** every 15 minutes (minutes `0, 15, 30, 45`), timezone **UTC**
+   - **Advanced settings → Request method:** `POST`
+   - **Headers:**
+     - `Authorization: Bearer <your fine-grained token>`
+     - `Accept: application/vnd.github+json`
+     - `X-GitHub-Api-Version: 2022-11-28`
+     - `Content-Type: application/json`
+   - **Request body:** `{"ref":"main"}`
+   - Enable failure notifications, save, then click **Test run** → expect HTTP **204** (or 200) and a new run in the repo's Actions tab within a few seconds.
+3. That's it — every 15 minutes cron-job.org starts the GitHub workflow. You can keep the `schedule:` trigger as a backup or delete it: the bot dedupes alert keys, `NO SETUP FORMED` is sent at most once per 15-minute slot (`last_no_setup_slot`), and the workflow's `concurrency` group stops two runs overlapping, so a duplicate trigger never double-posts.
+
 ### Option C — always-on spare machine / Raspberry Pi / free-tier VM
 
 Exactly the same as Option A on Linux/macOS: `python smc_bot.py --loop` under `tmux`, `screen` or systemd. Nothing in the code is Windows-specific.
@@ -287,7 +309,8 @@ Both are fully offline (synthetic candles, fake sender) and print `ALL PASS`.
 | No alerts for hours | Normal — setups are selective (score ≥ 75). If the bot is running you still get a `NO SETUP FORMED` message after every quiet scan (`NOTIFY_NO_SETUP=1`, default). Check `python smc_bot.py --preview 1` or run `--once --dry-run`; also check weekends/holidays and the Actions log. |
 | Too many "NO SETUP FORMED" messages | One is sent per quiet scan (up to 96/day). Set `NOTIFY_NO_SETUP=0` (or `--no-idle-alert`) to receive only real setups and follow-ups. |
 | Alert time looks "off" | Times are Lagos (UTC+1) 12-hour, taken from the **signal candle's close** — not the moment Telegram delivered it. |
-| GitHub workflow didn't run | Scheduled workflows can be delayed; check the Actions tab. After 60 days of repo inactivity they are disabled — re-enable. Confirm the repo has Actions enabled. |
+| GitHub workflow didn't run | Check the **Actions** tab: if there are only manual `workflow_dispatch` runs and no `schedule` runs, GitHub's scheduler has dropped/never created them (known GitHub issue — see *reliable free external trigger* under Option B), or the workflow is disabled after 60 days of inactivity (re-enable it). Confirm the repo has Actions enabled. |
+| Alerts stopped for hours while the PC was off | Check the repo's Actions tab; if the last run is a manual run hours ago, GitHub's schedule is not firing — add the cron-job.org external trigger (Option B). |
 | Is it actually running? | `python smc_bot.py --status` → `Runner: RUNNING` shows pid + next scan time; `NOT running` (exit code 1) means nothing is watching the market. |
 | `Runner: NOT running` in `--status` | Start it with `powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1` (background, auto-start at logon) or `python smc_bot.py --loop`. Right after a start allow ~10 s for Python imports. |
 | `another SMC bot instance is already running` | Normal when the background task is already running — the new copy exits to prevent duplicates. Check `python smc_bot.py --status`. |
