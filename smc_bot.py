@@ -37,7 +37,9 @@ How it works
   - Every normal scan that finds no new setup sends a short "NO SETUP FORMED" message (time/date
     in Lagos) so you know the bot is alive. The silent seeding scan and scans where a setup
     formed but failed to send never claim "no setup". At most one notice per 15-minute slot,
-    so duplicate/retried runs inside the same slot never double-post.
+    so duplicate/retried runs inside the same slot never double-post. When NOTICE_DELETE_URL +
+    NOTICE_DELETE_KEY are set (Cloudflare Worker), each notice is deleted from the chat
+    NO_SETUP_TTL_SEC (default 300 s = 5 minutes) after it was sent.
 
 Environment (.env file beside this script, or real env vars / GitHub secrets)
   TELEGRAM_BOT_TOKEN   from @BotFather
@@ -45,6 +47,9 @@ Environment (.env file beside this script, or real env vars / GitHub secrets)
   MAX_ALERT_AGE_MIN    ignore setups older than this many minutes (default 60)
   NOTIFY_OUTCOMES      1 = also send TP/SL/Expired/Missed follow-ups (default 1)
   NOTIFY_NO_SETUP      1 = send a "no setup formed" message after scans with no new setup (default 1)
+  NO_SETUP_TTL_SEC     auto-delete each "no setup formed" notice after this many seconds (default 300)
+  NOTICE_DELETE_URL    Cloudflare Worker /schedule-delete endpoint that performs the deletion
+  NOTICE_DELETE_KEY    Worker TRIGGER_KEY (auth for NOTICE_DELETE_URL)
   HELLO_ON_FIRST_RUN   1 = send the start-up message on first run (default 1)
   FRESH_RETRIES        refetch attempts when the newest candle is not yet published (default 2)
   FRESH_PAUSE_SEC      seconds between refetch attempts (default 20)
@@ -129,8 +134,8 @@ def selected_symbols(arg: str) -> list[SymbolDef]:
 
 
 # ───────────────────────────── Telegram ─────────────────────────────────────
-def tg_send(token: str, chat_id: str, text: str, retries: int = 3, timeout: int = 20) -> bool:
-    """Send an HTML message via Telegram Bot API. Raises RuntimeError on failure."""
+def tg_send(token: str, chat_id: str, text: str, retries: int = 3, timeout: int = 20) -> int:
+    """Send an HTML message via Telegram Bot API. Returns the sent message_id. Raises RuntimeError on failure."""
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     last = None
@@ -142,7 +147,7 @@ def tg_send(token: str, chat_id: str, text: str, retries: int = 3, timeout: int 
             except Exception:  # noqa: BLE001
                 data = {}
             if r.status_code == 200 and data.get("ok"):
-                return True
+                return int((data.get("result") or {}).get("message_id") or 0)
             last = f"HTTP {r.status_code}: {data.get('description', r.text[:200])}"
             if r.status_code in (400, 401, 403, 404):  # config error — no point retrying
                 break
@@ -154,7 +159,7 @@ def tg_send(token: str, chat_id: str, text: str, retries: int = 3, timeout: int 
 
 
 def make_sender(token: str, chat_id: str, dry_run: bool):
-    """Returns send(text) -> bool. In dry-run mode prints the message instead of sending."""
+    """Returns send(text) -> message_id (int) or False. In dry-run mode prints the message instead."""
     if dry_run:
         def _console(text: str) -> bool:
             print("\n" + "═" * 46)
@@ -163,13 +168,45 @@ def make_sender(token: str, chat_id: str, dry_run: bool):
             return True
         return _console
 
-    def _telegram(text: str) -> bool:
+    def _telegram(text: str):
         try:
             return tg_send(token, chat_id, text)
         except Exception as ex:  # noqa: BLE001
             log(f"[error] {ex}")
             return False
     return _telegram
+
+
+def make_delete_scheduler(url: str, key: str, timeout: int = 20) -> Callable[[int, datetime], bool]:
+    """Returns schedule(message_id, delete_after) -> bool.
+
+    Tells the Cloudflare Worker to delete a Telegram message at `delete_after` (UTC).
+    The Worker runs the actual Bot API deleteMessage call — GitHub Actions exits long before then.
+    """
+    endpoint = url.rstrip("/")
+
+    def _schedule(message_id: int, delete_after: datetime) -> bool:
+        try:
+            when = pd.Timestamp(delete_after).tz_convert("UTC")
+        except Exception:  # noqa: BLE001
+            when = pd.Timestamp(delete_after, tz="UTC")
+        payload = {"message_id": int(message_id), "delete_after_utc": when.isoformat()}
+        try:
+            r = requests.post(endpoint, json=payload, timeout=timeout,
+                              headers={"Authorization": f"Bearer {key}"})
+            data = {}
+            try:
+                data = r.json()
+            except Exception:  # noqa: BLE001
+                pass
+            if r.status_code == 200 and data.get("scheduled"):
+                return True
+            log(f"[warn] could not schedule notice deletion: HTTP {r.status_code}: {r.text[:160]}")
+        except Exception as ex:  # noqa: BLE001
+            log(f"[warn] could not schedule notice deletion: {type(ex).__name__}: {ex}")
+        return False
+
+    return _schedule
 
 
 # ───────────────────────────── State ────────────────────────────────────────
@@ -374,6 +411,10 @@ class RunConfig:
     max_alert_age_min: float = 60.0
     notify_outcomes: bool = True
     notify_no_setup: bool = True
+    # Optional callback (message_id, delete_after_utc) -> bool: schedules the no-setup
+    # notice for auto-deletion after `no_setup_ttl_sec` seconds (Cloudflare Worker).
+    delete_scheduler: Optional[Callable[[int, datetime], bool]] = None
+    no_setup_ttl_sec: float = 300.0
     hello: bool = True
     freshness_retries: int = 2
     freshness_pause: float = 20.0
@@ -620,10 +661,26 @@ def scan_once(cfg: RunConfig, state: dict, fetch_fn=fetch_data) -> dict:
             log(f"no-setup notice already sent for the {slot} slot — duplicate scan, notice skipped")
         else:
             msg = build_no_setup_message(now.to_pydatetime(), cfg.symbols, checked=res["symbols"])
-            if cfg.sender(msg):
+            sent = cfg.sender(msg)
+            if sent:
                 res["no_setup"] = 1
                 state["last_no_setup_slot"] = slot
                 state["stats"]["no_setup"] = int(state["stats"].get("no_setup", 0)) + 1
+                # Make the notice temporary: ask the Cloudflare Worker to delete this
+                # Telegram message after NO_SETUP_TTL_SEC (default 300 s = 5 minutes).
+                if cfg.delete_scheduler is not None and isinstance(sent, int) and not isinstance(sent, bool):
+                    when = now + pd.Timedelta(seconds=float(cfg.no_setup_ttl_sec))
+                    try:
+                        scheduled = bool(cfg.delete_scheduler(int(sent), when.to_pydatetime()))
+                    except Exception as ex:  # noqa: BLE001
+                        scheduled = False
+                        log(f"[warn] could not schedule notice deletion: {type(ex).__name__}: {ex}")
+                    if scheduled:
+                        res["no_setup_delete_at"] = when.isoformat()
+                        log(f"no-setup notice message_id={int(sent)} will be deleted at "
+                            f"{when.strftime('%H:%M:%S')} UTC ({cfg.no_setup_ttl_sec:.0f}s)")
+                    else:
+                        log("[warn] no-setup notice deletion not scheduled — message will stay")
             else:
                 log("[warn] no-setup notice not delivered — not retried (next scan will report again)")
 
@@ -861,6 +918,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     max_age = args.max_age if args.max_age is not None else env_num("MAX_ALERT_AGE_MIN", 60.0, float)
+    delete_url = os.environ.get("NOTICE_DELETE_URL", "").strip()
+    delete_key = os.environ.get("NOTICE_DELETE_KEY", "").strip()
+    delete_scheduler = (make_delete_scheduler(delete_url, delete_key)
+                        if delete_url and delete_key and not args.dry_run else None)
+    if env_flag("NOTIFY_NO_SETUP", "1") and not args.no_idle_alert and not args.dry_run and delete_scheduler is None:
+        log("[warn] NOTICE_DELETE_URL / NOTICE_DELETE_KEY not set — NO SETUP FORMED notices will not auto-delete")
     cfg = RunConfig(
         symbols=symbols,
         settings=settings,
@@ -870,6 +933,8 @@ def main(argv: list[str] | None = None) -> int:
         max_alert_age_min=float(max_age),
         notify_outcomes=env_flag("NOTIFY_OUTCOMES", "1") and not args.no_outcomes,
         notify_no_setup=env_flag("NOTIFY_NO_SETUP", "1") and not args.no_idle_alert,
+        delete_scheduler=delete_scheduler,
+        no_setup_ttl_sec=env_num("NO_SETUP_TTL_SEC", 300.0, float),
         hello=(not args.no_hello) and env_flag("HELLO_ON_FIRST_RUN", "1"),
         freshness_retries=0 if args.no_wait_fresh else env_num("FRESH_RETRIES", 2, int),
         freshness_pause=env_num("FRESH_PAUSE_SEC", 20.0, float),

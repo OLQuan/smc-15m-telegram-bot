@@ -3,6 +3,9 @@ name: SMC 15m Telegram alerts
 # Free hosting: runs one scan every 15 minutes and saves state.json back to the repo.
 # Required repository secrets (Settings → Secrets and variables → Actions):
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+# Optional secret for temporary NO SETUP FORMED notices:
+#   CLOUDFLARE_TRIGGER_KEY  = the Cloudflare Worker's TRIGGER_KEY (lets the Worker
+#                             delete each no-setup notice 5 minutes after it is sent)
 # Optional repository variables (same screen → Variables): MAX_ALERT_AGE_MIN, MIN_SCORE, ...
 
 on:
@@ -39,6 +42,10 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Temporary NO SETUP FORMED notices: Cloudflare Worker deletes each one after NO_SETUP_TTL_SEC
+          NOTICE_DELETE_URL: "https://smc-15m-trigger.olquan.workers.dev/schedule-delete"
+          NOTICE_DELETE_KEY: ${{ secrets.CLOUDFLARE_TRIGGER_KEY }}
+          NO_SETUP_TTL_SEC: "300"
           # Optional overrides — uncomment and edit if needed:
           # MAX_ALERT_AGE_MIN: "60"
           # MIN_SCORE: "75"

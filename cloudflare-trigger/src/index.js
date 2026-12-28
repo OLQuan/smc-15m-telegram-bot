@@ -1,26 +1,37 @@
 /**
- * Cloudflare Worker: reliable 15-minute clock for the SMC 15m Telegram bot.
+ * Cloudflare Worker: reliable 15-minute clock + temporary-message deleter for the
+ * SMC 15m Telegram bot.
  *
- * GitHub's built-in `schedule` trigger has been firing late or not at all, so this Worker
- * calls the GitHub Actions `workflow_dispatch` API every 15 minutes instead. The Python
- * bot still runs on GitHub Actions — this only replaces the clock.
+ * 1) Clock — GitHub's built-in `schedule` trigger has been firing late or not at all, so
+ *    this Worker calls the GitHub Actions `workflow_dispatch` API every 15 minutes instead.
+ *    The Python bot still runs on GitHub Actions — this only replaces the clock.
+ * 2) Temporary "NO SETUP FORMED" notices — the Python bot sends the notice, gets its
+ *    Telegram message_id, and POSTs it to /schedule-delete with a delete time (send + 5 min).
+ *    The Durable Object alarm wakes up at that time and calls Telegram deleteMessage, so the
+ *    notice disappears from the chat after 5 minutes.
  *
  * Clock: a Durable Object alarm (SQLite-backed, included in the Workers Free plan) that
- * re-arms itself for the next quarter-hour (00/15/30/45 UTC). A regular Workers Cron
- * Trigger is NOT used because the account's 5 free cron-trigger slots are already taken
- * by another Worker (ema200-sweep-reclaim-bot). If a slot is ever freed, uncomment
- * `[triggers] crons` in wrangler.toml — the `scheduled` handler below is ready.
+ * re-arms itself for the next quarter-hour (00/15/30/45 UTC) or the next pending message
+ * deletion, whichever is sooner. A regular Workers Cron Trigger is NOT used because the
+ * account's 5 free cron-trigger slots are already taken by another Worker
+ * (ema200-sweep-reclaim-bot). If a slot is ever freed, uncomment `[triggers] crons` in
+ * wrangler.toml — the `scheduled` handler below is ready.
  *
  * Secrets (set with `wrangler secret put`, never committed):
  *   GITHUB_DISPATCH_TOKEN  fine-grained GitHub PAT: repo OLQuan/smc-15m-telegram-bot,
  *                          permission "Actions: Read and write" (nothing else).
- *   TRIGGER_KEY            random string protecting POST /trigger, POST /arm, GET /status.
+ *   TRIGGER_KEY            random string protecting POST /trigger, POST /arm,
+ *                          POST /schedule-delete, GET /status.
+ *   TELEGRAM_BOT_TOKEN     same bot token as the GitHub Actions secret (used only for deleteMessage).
+ *   TELEGRAM_CHAT_ID       same chat id as the GitHub Actions secret.
  *
  * Endpoints:
- *   GET  /            public health check (no secrets)
- *   GET  /status      (auth) alarm + GitHub token config status
- *   POST /arm         (auth) arm/re-arm the 15-minute alarm (run once after deploy)
- *   POST /trigger     (auth) dispatch a scan now (also makes sure the alarm is armed)
+ *   GET  /                 public health check (no secrets)
+ *   GET  /status           (auth) alarm, pending deletions, GitHub token configured?
+ *   POST /arm              (auth) arm/re-arm the 15-minute alarm
+ *   POST /trigger          (auth) dispatch a scan now (also arms the alarm if needed)
+ *   POST /schedule-delete  (auth) body {"message_id": 123, "delete_after_utc": "..."} or
+ *                          {"message_id": 123, "ttl_sec": 300} → delete that Telegram message then
  */
 
 import { DurableObject } from "cloudflare:workers";
@@ -31,6 +42,9 @@ const WORKFLOW = "smc-bot.yml";
 const REF = "main";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const SLOT_MS = 15 * 60 * 1000;
+const DELETE_RETRY_MS = 30 * 1000;
+const MAX_DELETE_ATTEMPTS = 3;
+const MAX_DELETE_DELAY_MS = 60 * 60 * 1000;
 
 function ghHeaders(env) {
   return {
@@ -102,8 +116,13 @@ export function nextSlotTime(now = Date.now()) {
   return Math.floor(now / SLOT_MS) * SLOT_MS + SLOT_MS;
 }
 
-/** One singleton Durable Object whose only job is to hold the self-renewing alarm. */
+/** One singleton Durable Object: holds the self-renewing alarm + pending message deletions. */
 export class Scheduler extends DurableObject {
+  async _pending() {
+    const p = await this.ctx.storage.get("pending");
+    return Array.isArray(p) ? p : [];
+  }
+
   /** Make sure an alarm is set for the next quarter-hour; keep an already-armed one. */
   async arm() {
     const existing = await this.ctx.storage.getAlarm();
@@ -116,18 +135,123 @@ export class Scheduler extends DurableObject {
     return { armed: false, alarm_utc: new Date(existing).toISOString() };
   }
 
+  /** Store a message to delete at `deleteAtMs` and wake the alarm no later than then. */
+  async scheduleDelete(messageId, deleteAtMs) {
+    const now = Date.now();
+    const at = Math.max(now, Math.min(deleteAtMs, now + MAX_DELETE_DELAY_MS));
+    const pending = await this._pending();
+    const existing = pending.find((p) => p.message_id === messageId);
+    if (existing) existing.delete_at_ms = Math.min(existing.delete_at_ms, at);
+    else pending.push({ message_id: messageId, delete_at_ms: at, attempts: 0 });
+    await this.ctx.storage.put("pending", pending);
+
+    const current = await this.ctx.storage.getAlarm();
+    let alarmUtc;
+    if (current === null || at < current) {
+      const target = Math.max(at, now + 1000);
+      await this.ctx.storage.setAlarm(target);
+      alarmUtc = target;
+    } else {
+      alarmUtc = current;
+    }
+    console.log(JSON.stringify({ event: "schedule-delete", message_id: messageId, delete_at_utc: new Date(at).toISOString(), alarm_utc: new Date(alarmUtc).toISOString() }));
+    return { scheduled: true, message_id: messageId, delete_at_utc: new Date(at).toISOString(), alarm_utc: new Date(alarmUtc).toISOString() };
+  }
+
+  /** Telegram Bot API deleteMessage. Returns {ok} or {ok:false, permanent, error}. */
+  async _deleteTelegram(messageId) {
+    if (!this.env.TELEGRAM_BOT_TOKEN || !this.env.TELEGRAM_CHAT_ID) {
+      return { ok: false, permanent: true, error: "missing_telegram_secrets" };
+    }
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${this.env.TELEGRAM_BOT_TOKEN}/deleteMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: this.env.TELEGRAM_CHAT_ID, message_id: messageId }),
+      });
+      const text = await res.text();
+      let data = null;
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        // keep raw text
+      }
+      if (res.ok && data?.ok) return { ok: true };
+      const desc = data?.description || text.slice(0, 200);
+      if (/message to delete not found|message can't be deleted/i.test(desc)) {
+        return { ok: false, permanent: true, error: desc };
+      }
+      return { ok: false, permanent: false, error: `HTTP ${res.status}: ${desc}` };
+    } catch (err) {
+      return { ok: false, permanent: false, error: String(err?.message || err) };
+    }
+  }
+
   async alarm() {
-    // Re-arm first so a failed dispatch can never stop the clock.
-    const next = nextSlotTime(Date.now());
+    const now = Date.now();
+
+    // 1) delete Telegram messages whose 5-minute lifetime has elapsed
+    const pending = await this._pending();
+    const remaining = [];
+    let changed = false;
+    for (const p of pending) {
+      if (p.delete_at_ms > now) {
+        remaining.push(p);
+        continue;
+      }
+      changed = true;
+      const r = await this._deleteTelegram(p.message_id);
+      const attempt = (p.attempts || 0) + 1;
+      const drop = r.ok || r.permanent || attempt >= MAX_DELETE_ATTEMPTS;
+      if (r.ok) {
+        console.log(JSON.stringify({ event: "delete", message_id: p.message_id, ok: true, attempts: attempt }));
+      } else {
+        console.error(JSON.stringify({ event: "delete", message_id: p.message_id, ok: false, permanent: r.permanent, attempt, will_retry: !drop, error: r.error }));
+      }
+      if (!drop) {
+        remaining.push({ ...p, attempts: attempt, delete_at_ms: Date.now() + DELETE_RETRY_MS });
+      }
+    }
+    if (changed) await this.ctx.storage.put("pending", remaining);
+
+    // 2) dispatch a scan at most once per 15-minute slot (any alarm in a new slot may do it)
+    const slot = Math.floor(now / SLOT_MS) * SLOT_MS;
+    let dispatched = null;
+    const lastSlot = await this.ctx.storage.get("last_dispatch_slot");
+    if (lastSlot !== slot) {
+      await this.ctx.storage.put("last_dispatch_slot", slot);
+      dispatched = await dispatchScan(this.env, `alarm ${new Date(slot).toISOString()}`);
+    } else {
+      console.log(`slot ${new Date(slot).toISOString()} already dispatched — no scan dispatch`);
+    }
+
+    // 3) re-arm for the sooner of the next quarter-hour and the next pending deletion
+    const after = Date.now();
+    let next = nextSlotTime(after);
+    for (const p of remaining) next = Math.min(next, p.delete_at_ms);
+    if (next <= after) next = Math.min(nextSlotTime(after), after + 2000);
     await this.ctx.storage.setAlarm(next);
-    const slot = new Date(next - SLOT_MS).toISOString();
-    const out = await dispatchScan(this.env, `alarm ${slot}`);
-    console.log(JSON.stringify({ event: "alarm", slot_utc: slot, next_alarm_utc: new Date(next).toISOString(), ...out }));
+    console.log(JSON.stringify({
+      event: "alarm",
+      at_utc: new Date(now).toISOString(),
+      dispatched: dispatched ? dispatched.dispatched : false,
+      dispatch_reason: dispatched ? dispatched.reason : "already_dispatched_this_slot",
+      pending_deletes: remaining.length,
+      next_alarm_utc: new Date(next).toISOString(),
+    }));
   }
 
   async status() {
     const alarm = await this.ctx.storage.getAlarm();
-    return { alarm_utc: alarm ? new Date(alarm).toISOString() : null };
+    const pending = await this._pending();
+    const lastSlot = await this.ctx.storage.get("last_dispatch_slot");
+    return {
+      alarm_utc: alarm ? new Date(alarm).toISOString() : null,
+      pending: pending
+        .map((p) => ({ message_id: p.message_id, delete_at_utc: new Date(p.delete_at_ms).toISOString(), attempts: p.attempts || 0 }))
+        .sort((a, b) => a.delete_at_utc.localeCompare(b.delete_at_utc)),
+      last_dispatch_slot_utc: lastSlot ? new Date(lastSlot).toISOString() : null,
+    };
   }
 }
 
@@ -150,6 +274,31 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/schedule-delete") {
+      if (request.method !== "POST") {
+        return new Response("POST only\n", { status: 405, headers: { Allow: "POST" } });
+      }
+      if (!isAuthorized(request, env)) return new Response("forbidden\n", { status: 403 });
+      let body = null;
+      try {
+        body = await request.json();
+      } catch {
+        // handled below
+      }
+      const messageId = Number(body?.message_id);
+      if (!Number.isInteger(messageId) || messageId <= 0) {
+        return Response.json({ scheduled: false, error: "message_id must be a positive integer" }, { status: 400 });
+      }
+      const now = Date.now();
+      let deleteAt = Date.parse(body?.delete_after_utc);
+      if (!Number.isFinite(deleteAt)) {
+        const ttl = Number(body?.ttl_sec);
+        deleteAt = now + (Number.isFinite(ttl) && ttl > 0 ? ttl * 1000 : 300 * 1000);
+      }
+      const stub = await schedulerStub(env);
+      return Response.json(await stub.scheduleDelete(messageId, deleteAt));
+    }
 
     if (url.pathname === "/trigger") {
       if (request.method !== "POST") {
@@ -181,6 +330,7 @@ export default {
         clock: "durable-object-alarm",
         ...s,
         github_token_configured: Boolean(env.GITHUB_DISPATCH_TOKEN),
+        telegram_configured: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID),
         time_utc: new Date().toISOString(),
       });
     }
@@ -193,6 +343,7 @@ export default {
         workflow: WORKFLOW,
         clock: "durable-object-alarm",
         interval_minutes: 15,
+        features: ["workflow-dispatch", "temporary-no-setup-notices"],
         time_utc: new Date().toISOString(),
       });
     }

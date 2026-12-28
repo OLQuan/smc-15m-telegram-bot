@@ -495,6 +495,102 @@ def run() -> int:
     check(res_next["no_setup"] == 1 and sender2.count("NO SETUP FORMED") == 2
           and state2["stats"]["no_setup"] == 2, "next 15m slot sends a fresh no-setup notice")
 
+    # ── 15) no-setup notice auto-delete scheduling ───────────────────────────
+    print("[15] NO SETUP FORMED auto-delete: message_id + 5-minute TTL passed to scheduler")
+    class IdSender(FakeSender):
+        def __init__(self):
+            super().__init__()
+            self.next_id = 500
+            self.ids: list[int] = []
+
+        def __call__(self, text):
+            if self.fail(text):
+                return False
+            self.messages.append(text)
+            self.next_id += 1
+            self.ids.append(self.next_id)
+            return self.next_id
+
+    clock = {"now": t(4, 30)}
+    feed = FakeFeed(LONG_ROWS)
+    ids = IdSender()
+    scheduled: list[tuple[int, datetime]] = []
+    cfg_del = make_cfg(ids, clock, delete_scheduler=lambda mid, when: (scheduled.append((mid, when)) or True),
+                       no_setup_ttl_sec=300.0)
+    st = new_state()
+    scan_once(cfg_del, st, feed)                         # hello + seed
+    check(scheduled == [], "hello/seeding scan schedules no deletion")
+    clock["now"] = t(4, 31)
+    res_del = scan_once(cfg_del, st, feed)               # quiet scan → notice
+    expected_when = pd.Timestamp(t(4, 31)) + pd.Timedelta(seconds=300)
+    check(res_del["no_setup"] == 1 and len(scheduled) == 1 and scheduled[0][0] == ids.ids[-1],
+          "no-setup notice message_id passed to the delete scheduler")
+    check(pd.Timestamp(scheduled[0][1]) == expected_when,
+          "delete time = send time + 300 s (5 minutes)")
+    check(res_del.get("no_setup_delete_at") == expected_when.isoformat(),
+          "scan result records the scheduled delete time")
+    clock["now"] = t(4, 32)                              # duplicate scan, same slot → skipped
+    res_dup2 = scan_once(cfg_del, st, feed)
+    check(res_dup2["no_setup"] == 0 and len(scheduled) == 1, "duplicate scan does not reschedule deletion")
+    feed.eurusd_rows = EXT_ROWS
+    clock["now"] = t(6, 15)                              # new BOS setup → alert, not a notice
+    res_alert = scan_once(cfg_del, st, feed)
+    check(res_alert["sent"] == 1 and res_alert["no_setup"] == 0 and len(scheduled) == 1,
+          "a setup alert is never scheduled for deletion")
+    clock["now"] = t(6, 16)
+    res_del2 = scan_once(cfg_del, st, feed)              # quiet scan in the next slot
+    check(res_del2["no_setup"] == 1 and len(scheduled) == 2 and scheduled[-1][0] == ids.ids[-1]
+          and scheduled[-1][0] != scheduled[0][0] and "NO SETUP FORMED" in ids.messages[-1],
+          "next quiet notice gets its own message_id scheduled for deletion")
+
+    # scheduler failure → notice still counts, scan completes, no delete time recorded
+    ids2 = IdSender()
+    clock = {"now": t(7, 0)}
+    feed = FakeFeed(LONG_ROWS)
+    cfg_fail = make_cfg(ids2, clock, delete_scheduler=lambda mid, when: False)
+    st2 = new_state()
+    scan_once(cfg_fail, st2, feed)
+    clock["now"] = t(7, 1)
+    res_sf = scan_once(cfg_fail, st2, feed)
+    check(res_sf["no_setup"] == 1 and "no_setup_delete_at" not in res_sf
+          and st2["stats"]["no_setup"] == 1, "scheduler failure: notice still tracked, no delete time recorded")
+
+    # no scheduler configured (e.g. local run without Cloudflare env) → unchanged behaviour
+    ids3 = IdSender()
+    clock = {"now": t(8, 0)}
+    feed = FakeFeed(LONG_ROWS)
+    cfg_none = make_cfg(ids3, clock)
+    st3 = new_state()
+    scan_once(cfg_none, st3, feed)
+    clock["now"] = t(8, 1)
+    res_none = scan_once(cfg_none, st3, feed)
+    check(res_none["no_setup"] == 1 and "no_setup_delete_at" not in res_none,
+          "without a scheduler the notice is sent as before (stays in chat)")
+
+    # real make_delete_scheduler: correct URL, bearer key, JSON payload, response handling
+    calls = []
+    class FakeResp:
+        status_code = 200
+        text = '{"scheduled":true}'
+        def json(self):
+            return {"scheduled": True}
+    orig_post = smc_bot.requests.post
+    def fake_post(url, json=None, headers=None, timeout=None):
+        calls.append({"url": url, "json": json, "headers": headers, "timeout": timeout})
+        return FakeResp()
+    smc_bot.requests.post = fake_post
+    try:
+        sched_fn = smc_bot.make_delete_scheduler("https://smc-15m-trigger.olquan.workers.dev/schedule-delete", "sekret")
+        ok_sched = sched_fn(12345, pd.Timestamp(t(9, 0)).to_pydatetime())
+    finally:
+        smc_bot.requests.post = orig_post
+    check(ok_sched is True and len(calls) == 1
+          and calls[0]["url"] == "https://smc-15m-trigger.olquan.workers.dev/schedule-delete"
+          and calls[0]["headers"] == {"Authorization": "Bearer sekret"}
+          and calls[0]["json"]["message_id"] == 12345
+          and calls[0]["json"]["delete_after_utc"] == pd.Timestamp(t(9, 0)).isoformat(),
+          "make_delete_scheduler posts message_id + delete_after_utc with bearer auth")
+
     print("\nRESULT:", "ALL PASS" if ok else "SOME FAILED")
     return 0 if ok else 1
 

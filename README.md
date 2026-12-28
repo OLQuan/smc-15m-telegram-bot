@@ -63,7 +63,8 @@ Scanned 15 symbols — no valid SMC setup formed on this scan.
 - **Time** is the moment of the scan in Lagos (UTC+1, 12-hour clock); **Date** is DD/MM/YY.
 - It is **not** sent when the scan alerted a setup, when a found setup failed to send (it is retried next scan instead), when a too-old setup was skipped, or on the silent first (seeding) run.
 - Sent **at most once per 15-minute slot** (`state.json` → `last_no_setup_slot`): a duplicate or retried scan in the same slot (e.g. an external trigger plus a late GitHub schedule tick) never double-posts the notice. Failed deliveries are not retried; the next slot reports again.
-- With a scan every 15 minutes that is up to **96 messages a day** — including weekends and holidays, when markets are closed and the message simply confirms the bot is running.
+- **Temporary (auto-deleted after 5 minutes):** after sending, the bot hands the Telegram `message_id` to the Cloudflare Worker (`NOTICE_DELETE_URL` + `NOTICE_DELETE_KEY`, set in the workflow). The Worker's Durable Object alarm wakes up at send time + `NO_SETUP_TTL_SEC` (default `300` seconds), calls Telegram `deleteMessage`, and the notice vanishes from the chat. So the chat stays clean — you still see each notice for 5 minutes as proof of life. If the Worker env is not configured (e.g. a local-only setup) the notice is sent normally and stays in chat.
+- With a scan every 15 minutes that is up to **96 messages a day** — including weekends and holidays, when markets are closed; each one shows for 5 minutes and then disappears.
 - Turn it off with `NOTIFY_NO_SETUP=0` (local `.env`, or GitHub → Settings → Secrets and variables → Actions → Variables / workflow env) or `--no-idle-alert`.
 
 ---
@@ -82,6 +83,7 @@ Scanned 15 symbols — no valid SMC setup formed on this scan.
 | `uninstall-autostart.ps1` | Windows: stops the background bot and removes the logon task |
 | `start-bot.bat` | Windows: double-click to run `--loop` in a visible console |
 | `.github/workflows/smc-bot.yml` | Free GitHub Actions schedule (runs `--once` every 15 min and saves state) |
+| `cloudflare-trigger/` | Free Cloudflare Worker: triggers the workflow every 15 min and deletes each NO SETUP FORMED notice 5 minutes after it is sent |
 
 Files created at runtime: `state.json` (the bot's memory — keep it), `bot.log` (background-run log), `state.json.lock` / `state.json.owner` (single-instance lock, removed automatically when the bot stops).
 
@@ -184,7 +186,7 @@ Things to know about the free GitHub option:
 
 GitHub's `schedule` event is best-effort and has been unreliable platform-wide (runs hours late or never created at all, with no error). Symptoms: **Actions** shows no `schedule` runs while **Run workflow** works instantly and `state.json` stops updating. GitHub recommends nothing better than waiting; the practical fix is an outside clock that calls the workflow every 15 minutes.
 
-The repo ships a tiny **Cloudflare Worker** for exactly this (`cloudflare-trigger/`). It runs on Cloudflare's free plan, calls GitHub's `workflow_dispatch` API at minutes `0, 15, 30, 45` UTC, and skips the call if a scan is already queued or running. The Python bot still runs on GitHub Actions — the Worker only replaces the clock.
+The repo ships a tiny **Cloudflare Worker** for exactly this (`cloudflare-trigger/`). It runs on Cloudflare's free plan, calls GitHub's `workflow_dispatch` API at minutes `0, 15, 30, 45` UTC, and skips the call if a scan is already queued or running. The Python bot still runs on GitHub Actions — the Worker only replaces the clock. The same Worker also **deletes each `NO SETUP FORMED` notice 5 minutes after it is sent** (the bot POSTs the Telegram `message_id` to `/schedule-delete`; the alarm wakes at send + 5 min and calls Telegram `deleteMessage`).
 
 Its clock is a self-renewing **Durable Object alarm** (SQLite-backed, included in the Workers Free plan) rather than a Workers Cron Trigger, because the Cloudflare account's 5 free cron-trigger slots are already used by another Worker (`ema200-sweep-reclaim-bot`). No cron slot is needed; if one ever frees up, uncomment `[triggers] crons` in `cloudflare-trigger/wrangler.toml` to add a redundant cron clock.
 
@@ -202,11 +204,13 @@ Its clock is a self-renewing **Durable Object alarm** (SQLite-backed, included i
    npx wrangler login            # opens the browser → Allow
    npx wrangler deploy           # prints https://smc-15m-trigger.<subdomain>.workers.dev
    npx wrangler secret put GITHUB_DISPATCH_TOKEN   # paste the fine-grained github_pat_... token
-   npx wrangler secret put TRIGGER_KEY             # optional: lets you test with POST /trigger
+   npx wrangler secret put TRIGGER_KEY             # random string: protects /trigger, /arm, /status, /schedule-delete
+   npx wrangler secret put TELEGRAM_BOT_TOKEN      # same bot token as the GitHub secret (used for deleteMessage)
+   npx wrangler secret put TELEGRAM_CHAT_ID        # same chat id as the GitHub secret
    ```
-   Wrangler reads secret values from stdin and stores them encrypted on Cloudflare — never in the repo.
-3. **Arm the clock and test it:** `POST https://smc-15m-trigger.<subdomain>.workers.dev/arm` with header `Authorization: Bearer <TRIGGER_KEY>` → returns `{"armed":true,"alarm_utc":"...T16:15:00.000Z"}`. Then `POST .../trigger` → expect `{"dispatched":true,...}` (HTTP 200) and a new run in the **Actions** tab within seconds. `GET /` is a public JSON health check; `GET /status` (with the key) shows the next alarm time and whether the GitHub token is configured.
-4. **Verify the clock:** in Cloudflare dashboard → **Workers & Pages → smc-15m-trigger → Logs** (or `npx wrangler tail`) you should see `{"event":"alarm","slot_utc":"...","dispatched":true,...}` at `:00/:15/:30/:45` UTC. From then on the Actions tab gets runs at those times with no PC or website account involved.
+   Wrangler reads secret values from stdin and stores them encrypted on Cloudflare — never in the repo. Add the Worker's `TRIGGER_KEY` value as the GitHub Actions secret **`CLOUDFLARE_TRIGGER_KEY`** (Settings → Secrets and variables → Actions) so the bot can schedule notice deletions; the workflow already passes `NOTICE_DELETE_URL`, `NOTICE_DELETE_KEY` and `NO_SETUP_TTL_SEC=300`.
+3. **Arm the clock and test it:** `POST https://smc-15m-trigger.<subdomain>.workers.dev/arm` with header `Authorization: Bearer <TRIGGER_KEY>` → returns `{"armed":true,"alarm_utc":"...T16:15:00.000Z"}`. Then `POST .../trigger` → expect `{"dispatched":true,...}` (HTTP 200) and a new run in the **Actions** tab within seconds. `GET /` is a public JSON health check; `GET /status` (with the key) shows the next alarm time, pending notice deletions, and whether GitHub/Telegram are configured.
+4. **Verify the clock:** in Cloudflare dashboard → **Workers & Pages → smc-15m-trigger → Logs** (or `npx wrangler tail`) you should see `{"event":"alarm",...,"dispatched":true,...}` at `:00/:15/:30/:45` UTC and, 5 minutes after each no-setup notice, `{"event":"delete","message_id":...,"ok":true}`. From then on the Actions tab gets runs at those times with no PC or website account involved.
 
 Notes:
 - If cron-job.org (or any other dispatcher) is also configured, delete it so only one clock triggers scans.
@@ -230,6 +234,9 @@ Everything except the two Telegram values is optional. Set them in `.env` (local
 | `MAX_ALERT_AGE_MIN` | `60` | Ignore setups whose signal candle closed longer ago than this (minutes). Delayed scans inside this window still alert with the original candle time. |
 | `NOTIFY_OUTCOMES` | `1` | `1` = send TP / SL / expired / missed follow-ups, `0` = alerts only |
 | `NOTIFY_NO_SETUP` | `1` | `1` = send the "NO SETUP FORMED" message after every scan with no new setup (up to 96/day), `0` = quiet scans send nothing |
+| `NO_SETUP_TTL_SEC` | `300` | Seconds before each "NO SETUP FORMED" notice is auto-deleted by the Cloudflare Worker (300 = 5 minutes) |
+| `NOTICE_DELETE_URL` | — | Cloudflare Worker endpoint that schedules the deletion, e.g. `https://smc-15m-trigger.olquan.workers.dev/schedule-delete`. Unset = notices stay in chat |
+| `NOTICE_DELETE_KEY` | — | Shared key for that endpoint = the Worker's `TRIGGER_KEY` (stored as GitHub secret `CLOUDFLARE_TRIGGER_KEY`) |
 | `HELLO_ON_FIRST_RUN` | `1` | `1` = send the "bot connected" message on the first real scan |
 | `FRESH_RETRIES` | `2` | Extra refetches when Yahoo has not yet published the just-closed candle |
 | `FRESH_PAUSE_SEC` | `20` | Seconds between those refetches |
@@ -318,7 +325,8 @@ Both are fully offline (synthetic candles, fake sender) and print `ALL PASS`.
 | `HTTP 403 ... bot was blocked by the user` | You blocked the bot, or the bot is not a member/admin of the target chat. |
 | `Yahoo Finance download failed ... empty response` | Transient Yahoo rate limit or outage; the bot retries automatically. If it persists, wait a few minutes and `pip install -U yfinance`. |
 | No alerts for hours | Normal — setups are selective (score ≥ 75). If the bot is running you still get a `NO SETUP FORMED` message after every quiet scan (`NOTIFY_NO_SETUP=1`, default). Check `python smc_bot.py --preview 1` or run `--once --dry-run`; also check weekends/holidays and the Actions log. |
-| Too many "NO SETUP FORMED" messages | One is sent per quiet scan (up to 96/day). Set `NOTIFY_NO_SETUP=0` (or `--no-idle-alert`) to receive only real setups and follow-ups. |
+| "NO SETUP FORMED" notices stay in the chat | Auto-delete needs the Cloudflare Worker: check the GitHub secrets include `CLOUDFLARE_TRIGGER_KEY`, the workflow passes `NOTICE_DELETE_URL`, `NOTICE_DELETE_KEY`, `NO_SETUP_TTL_SEC`, and the Worker has `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` secrets. The Actions log shows `no-setup notice message_id=... will be deleted at HH:MM:SS UTC` when it works, or a `[warn] no-setup notice deletion ...` line when not. |
+| Too many "NO SETUP FORMED" messages | One is sent per quiet scan (up to 96/day) and auto-deletes after 5 minutes (`NO_SETUP_TTL_SEC`). Set `NOTIFY_NO_SETUP=0` (or `--no-idle-alert`) to receive only real setups and follow-ups. |
 | Alert time looks "off" | Times are Lagos (UTC+1) 12-hour, taken from the **signal candle's close** — not the moment Telegram delivered it. |
 | GitHub workflow didn't run | Check the **Actions** tab: if there are only manual `workflow_dispatch` runs and no `schedule` runs, GitHub's scheduler has dropped/never created them (known GitHub issue — see *reliable free external trigger* under Option B), or the workflow is disabled after 60 days of inactivity (re-enable it). Confirm the repo has Actions enabled. |
 | Alerts stopped for hours while the PC was off | Check the repo's Actions tab; if the last run is a manual run hours ago, GitHub's schedule is not firing — deploy the Cloudflare Worker trigger (Option B → *reliable free external trigger*) and check its **Logs** / **Trigger events** in the Cloudflare dashboard. |
