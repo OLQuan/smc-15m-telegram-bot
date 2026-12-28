@@ -1,0 +1,17 @@
+{
+  "name": "smc-15m-trigger",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker cron clock that dispatches the SMC 15m Telegram bot GitHub Actions workflow every 15 minutes",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "whoami": "wrangler whoami",
+    "secret:github": "wrangler secret put GITHUB_DISPATCH_TOKEN",
+    "secret:key": "wrangler secret put TRIGGER_KEY"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

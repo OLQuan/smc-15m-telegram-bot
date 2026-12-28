@@ -1,0 +1,11 @@
+name = "smc-15m-trigger"
+main = "src/index.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+preview_urls = false
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[observability]
+enabled = true

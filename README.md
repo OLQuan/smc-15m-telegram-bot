@@ -182,25 +182,34 @@ Things to know about the free GitHub option:
 
 #### If GitHub's own schedule does not fire (known GitHub issue) — reliable free external trigger
 
-GitHub's `schedule` event is best-effort and has been unreliable platform-wide (runs hours late or never created at all, with no error). Symptoms: **Actions** shows no `schedule` runs while **Run workflow** works instantly and `state.json` stops updating. GitHub recommends nothing better than waiting; the practical fix is an outside clock that calls the workflow every 15 minutes:
+GitHub's `schedule` event is best-effort and has been unreliable platform-wide (runs hours late or never created at all, with no error). Symptoms: **Actions** shows no `schedule` runs while **Run workflow** works instantly and `state.json` stops updating. GitHub recommends nothing better than waiting; the practical fix is an outside clock that calls the workflow every 15 minutes.
+
+The repo ships a tiny **Cloudflare Worker** for exactly this (`cloudflare-trigger/`). It runs on Cloudflare's free plan, calls GitHub's `workflow_dispatch` API at minutes `0, 15, 30, 45` UTC, and skips the call if a scan is already queued or running. The Python bot still runs on GitHub Actions — the Worker only replaces the clock.
+
+**One-time setup:**
 
 1. **Create a fine-grained GitHub token limited to this repository:**
    - GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**
    - **Repository access:** Only select repositories → `smc-15m-telegram-bot`
-   - **Permissions → Repository permissions → Actions: Read and write** (the only permission the dispatch call needs)
-   - Set an **expiration** (e.g. 1 year) and put a reminder in your calendar — an expired token makes the trigger fail (cron-job.org can email you when a run fails).
-2. **Sign up / log in at https://cron-job.org → Create cronjob:**
-   - **URL:** `https://api.github.com/repos/OLQuan/smc-15m-telegram-bot/actions/workflows/smc-bot.yml/dispatches`
-   - **Schedule:** every 15 minutes (minutes `0, 15, 30, 45`), timezone **UTC**
-   - **Advanced settings → Request method:** `POST`
-   - **Headers:**
-     - `Authorization: Bearer <your fine-grained token>`
-     - `Accept: application/vnd.github+json`
-     - `X-GitHub-Api-Version: 2022-11-28`
-     - `Content-Type: application/json`
-   - **Request body:** `{"ref":"main"}`
-   - Enable failure notifications, save, then click **Test run** → expect HTTP **204** (or 200) and a new run in the repo's Actions tab within a few seconds.
-3. That's it — every 15 minutes cron-job.org starts the GitHub workflow. You can keep the `schedule:` trigger as a backup or delete it: the bot dedupes alert keys, `NO SETUP FORMED` is sent at most once per 15-minute slot (`last_no_setup_slot`), and the workflow's `concurrency` group stops two runs overlapping, so a duplicate trigger never double-posts.
+   - **Permissions → Repository permissions → Actions: Read and write** (the only permission the Worker needs: dispatch + check for running scans)
+   - Set an **expiration** (e.g. 1 year) and put a reminder in your calendar — an expired token makes the trigger fail.
+2. **Deploy the Worker** (Node.js installed; commands in `cloudflare-trigger/`):
+   ```bash
+   cd cloudflare-trigger
+   npm install
+   npx wrangler login            # opens the browser → Allow
+   npx wrangler deploy           # prints https://smc-15m-trigger.<subdomain>.workers.dev
+   npx wrangler secret put GITHUB_DISPATCH_TOKEN   # paste the fine-grained github_pat_... token
+   npx wrangler secret put TRIGGER_KEY             # optional: lets you test with POST /trigger
+   ```
+   Wrangler reads secret values from stdin and stores them encrypted on Cloudflare — never in the repo.
+3. **Test it:** `POST https://smc-15m-trigger.<subdomain>.workers.dev/trigger` with header `Authorization: Bearer <TRIGGER_KEY>` → expect `{"dispatched":true,...}` (HTTP 200) and a new run in the **Actions** tab within seconds. `GET /` returns a small JSON health check.
+4. **Verify the cron:** in Cloudflare dashboard → **Workers & Pages → smc-15m-trigger → Settings → Trigger events** the cron `*/15 * * * *` is listed with a "Next" time; **Logs** show `dispatched smc-bot.yml on main (cron */15 * * * *)` every 15 minutes. From then on the Actions tab gets runs at `:00/:15/:30/:45` UTC with no PC or website account involved.
+
+Notes:
+- If cron-job.org (or any other dispatcher) is also configured, delete it so only one clock triggers scans.
+- The `schedule:` trigger in the workflow YAML is left as a dormant backup; it is harmless: the bot dedupes alert keys, `NO SETUP FORMED` is sent at most once per 15-minute slot (`last_no_setup_slot`), and the workflow's `concurrency` group stops two runs overlapping, so a duplicate trigger never double-posts.
+- Cloudflare free plan limit for the Worker is 10 ms CPU per invocation; this Worker only makes 1–3 small `fetch` calls, so it stays far below that (network wait time does not count as CPU).
 
 ### Option C — always-on spare machine / Raspberry Pi / free-tier VM
 
@@ -310,7 +319,7 @@ Both are fully offline (synthetic candles, fake sender) and print `ALL PASS`.
 | Too many "NO SETUP FORMED" messages | One is sent per quiet scan (up to 96/day). Set `NOTIFY_NO_SETUP=0` (or `--no-idle-alert`) to receive only real setups and follow-ups. |
 | Alert time looks "off" | Times are Lagos (UTC+1) 12-hour, taken from the **signal candle's close** — not the moment Telegram delivered it. |
 | GitHub workflow didn't run | Check the **Actions** tab: if there are only manual `workflow_dispatch` runs and no `schedule` runs, GitHub's scheduler has dropped/never created them (known GitHub issue — see *reliable free external trigger* under Option B), or the workflow is disabled after 60 days of inactivity (re-enable it). Confirm the repo has Actions enabled. |
-| Alerts stopped for hours while the PC was off | Check the repo's Actions tab; if the last run is a manual run hours ago, GitHub's schedule is not firing — add the cron-job.org external trigger (Option B). |
+| Alerts stopped for hours while the PC was off | Check the repo's Actions tab; if the last run is a manual run hours ago, GitHub's schedule is not firing — deploy the Cloudflare Worker trigger (Option B → *reliable free external trigger*) and check its **Logs** / **Trigger events** in the Cloudflare dashboard. |
 | Is it actually running? | `python smc_bot.py --status` → `Runner: RUNNING` shows pid + next scan time; `NOT running` (exit code 1) means nothing is watching the market. |
 | `Runner: NOT running` in `--status` | Start it with `powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1` (background, auto-start at logon) or `python smc_bot.py --loop`. Right after a start allow ~10 s for Python imports. |
 | `another SMC bot instance is already running` | Normal when the background task is already running — the new copy exits to prevent duplicates. Check `python smc_bot.py --status`. |
