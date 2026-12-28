@@ -671,29 +671,14 @@
       "filled": false,
       "last_eval_bar_utc": null,
       "result": null
-    },
-    {
-      "id": "6N|-1|2026-12-28T16:30:00+00:00",
-      "symbol": "6N",
-      "dir": -1,
-      "entry": 0.5394375175237656,
-      "tp": 0.5388000011444092,
-      "sl": 0.539650022983551,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-28T16:30:00+00:00",
-      "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": null,
-      "result": null
     }
   ],
   "stats": {
     "alerts": 3,
     "tp": 0,
     "sl": 0,
-    "no_setup": 4
+    "no_setup": 5
   },
-  "last_scan_utc": "2026-12-28T17:00:30.929391+00:00",
-  "last_no_setup_slot": "2026-12-28T16:45:00+00:00"
+  "last_scan_utc": "2026-12-28T17:01:30.329911+00:00",
+  "last_no_setup_slot": "2026-12-28T17:00:00+00:00"
 }
