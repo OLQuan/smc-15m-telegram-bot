@@ -3,37 +3,37 @@
   "initialized": true,
   "symbols": {
     "EURUSD": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 39
     },
     "GBPUSD": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 62
     },
     "USDJPY": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 50
     },
     "USDCHF": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 38
+      "setups_in_window": 39
     },
     "USDCAD": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "equilibrium",
       "setups_in_window": 39
     },
     "AUDUSD": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 43
+      "setups_in_window": 44
     },
     "NZDUSD": {
-      "last_bar_utc": "2026-12-28T22:15:00+00:00",
+      "last_bar_utc": "2026-12-28T22:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 52
     },
@@ -656,15 +656,48 @@
     "GBPUSD|-1|2026-12-28T16:45:00+00:00",
     "6N|-1|2026-12-28T16:30:00+00:00",
     "NZDUSD|-1|2026-12-28T17:00:00+00:00",
-    "6B|-1|2026-12-28T16:45:00+00:00"
+    "6B|-1|2026-12-28T16:45:00+00:00",
+    "USDCHF|-1|2026-12-28T22:30:00+00:00",
+    "AUDUSD|-1|2026-12-28T22:30:00+00:00"
   ],
-  "open_setups": [],
+  "open_setups": [
+    {
+      "id": "USDCHF|-1|2026-12-28T22:30:00+00:00",
+      "symbol": "USDCHF",
+      "dir": -1,
+      "entry": 0.8650224953889847,
+      "tp": 0.8637999892234802,
+      "sl": 0.8654299974441528,
+      "rr": 3.0,
+      "score": 75,
+      "created_bar_utc": "2026-12-28T22:30:00+00:00",
+      "expiry_bars": 60,
+      "filled": false,
+      "last_eval_bar_utc": null,
+      "result": null
+    },
+    {
+      "id": "AUDUSD|-1|2026-12-28T22:30:00+00:00",
+      "symbol": "AUDUSD",
+      "dir": -1,
+      "entry": 0.6513174176216125,
+      "tp": 0.6508721709251404,
+      "sl": 0.6514658331871033,
+      "rr": 3.0,
+      "score": 100,
+      "created_bar_utc": "2026-12-28T22:30:00+00:00",
+      "expiry_bars": 60,
+      "filled": false,
+      "last_eval_bar_utc": null,
+      "result": null
+    }
+  ],
   "stats": {
-    "alerts": 5,
+    "alerts": 7,
     "tp": 0,
     "sl": 0,
     "no_setup": 27
   },
-  "last_scan_utc": "2026-12-28T22:31:24.287802+00:00",
+  "last_scan_utc": "2026-12-28T22:45:26.730597+00:00",
   "last_no_setup_slot": "2026-12-28T22:30:00+00:00"
 }
