@@ -35,7 +35,7 @@
     "NZDUSD": {
       "last_bar_utc": "2026-12-28T23:30:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 52
+      "setups_in_window": 51
     },
     "GC": {
       "last_bar_utc": "2026-12-28T23:30:00+00:00",
@@ -60,7 +60,7 @@
     "6A": {
       "last_bar_utc": "2026-12-28T23:30:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 32
+      "setups_in_window": 33
     },
     "6C": {
       "last_bar_utc": "2026-12-28T23:30:00+00:00",
@@ -684,6 +684,6 @@
     "sl": 0,
     "no_setup": 32
   },
-  "last_scan_utc": "2026-12-28T23:45:26.984697+00:00",
+  "last_scan_utc": "2026-12-28T23:46:59.666242+00:00",
   "last_no_setup_slot": "2026-12-28T23:45:00+00:00"
 }
