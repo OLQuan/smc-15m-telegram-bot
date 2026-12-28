@@ -186,6 +186,8 @@ GitHub's `schedule` event is best-effort and has been unreliable platform-wide (
 
 The repo ships a tiny **Cloudflare Worker** for exactly this (`cloudflare-trigger/`). It runs on Cloudflare's free plan, calls GitHub's `workflow_dispatch` API at minutes `0, 15, 30, 45` UTC, and skips the call if a scan is already queued or running. The Python bot still runs on GitHub Actions — the Worker only replaces the clock.
 
+Its clock is a self-renewing **Durable Object alarm** (SQLite-backed, included in the Workers Free plan) rather than a Workers Cron Trigger, because the Cloudflare account's 5 free cron-trigger slots are already used by another Worker (`ema200-sweep-reclaim-bot`). No cron slot is needed; if one ever frees up, uncomment `[triggers] crons` in `cloudflare-trigger/wrangler.toml` to add a redundant cron clock.
+
 **One-time setup:**
 
 1. **Create a fine-grained GitHub token limited to this repository:**
@@ -203,13 +205,13 @@ The repo ships a tiny **Cloudflare Worker** for exactly this (`cloudflare-trigge
    npx wrangler secret put TRIGGER_KEY             # optional: lets you test with POST /trigger
    ```
    Wrangler reads secret values from stdin and stores them encrypted on Cloudflare — never in the repo.
-3. **Test it:** `POST https://smc-15m-trigger.<subdomain>.workers.dev/trigger` with header `Authorization: Bearer <TRIGGER_KEY>` → expect `{"dispatched":true,...}` (HTTP 200) and a new run in the **Actions** tab within seconds. `GET /` returns a small JSON health check.
-4. **Verify the cron:** in Cloudflare dashboard → **Workers & Pages → smc-15m-trigger → Settings → Trigger events** the cron `*/15 * * * *` is listed with a "Next" time; **Logs** show `dispatched smc-bot.yml on main (cron */15 * * * *)` every 15 minutes. From then on the Actions tab gets runs at `:00/:15/:30/:45` UTC with no PC or website account involved.
+3. **Arm the clock and test it:** `POST https://smc-15m-trigger.<subdomain>.workers.dev/arm` with header `Authorization: Bearer <TRIGGER_KEY>` → returns `{"armed":true,"alarm_utc":"...T16:15:00.000Z"}`. Then `POST .../trigger` → expect `{"dispatched":true,...}` (HTTP 200) and a new run in the **Actions** tab within seconds. `GET /` is a public JSON health check; `GET /status` (with the key) shows the next alarm time and whether the GitHub token is configured.
+4. **Verify the clock:** in Cloudflare dashboard → **Workers & Pages → smc-15m-trigger → Logs** (or `npx wrangler tail`) you should see `{"event":"alarm","slot_utc":"...","dispatched":true,...}` at `:00/:15/:30/:45` UTC. From then on the Actions tab gets runs at those times with no PC or website account involved.
 
 Notes:
 - If cron-job.org (or any other dispatcher) is also configured, delete it so only one clock triggers scans.
 - The `schedule:` trigger in the workflow YAML is left as a dormant backup; it is harmless: the bot dedupes alert keys, `NO SETUP FORMED` is sent at most once per 15-minute slot (`last_no_setup_slot`), and the workflow's `concurrency` group stops two runs overlapping, so a duplicate trigger never double-posts.
-- Cloudflare free plan limit for the Worker is 10 ms CPU per invocation; this Worker only makes 1–3 small `fetch` calls, so it stays far below that (network wait time does not count as CPU).
+- The Cloudflare free plan limit for a Worker request is 10 ms CPU; this Worker only makes 1–3 small `fetch` calls, so it stays far below that (network wait time does not count as CPU). The Durable Object alarm is a single tiny storage read/write per 15 minutes, far inside the free daily Durable Objects allowance.
 
 ### Option C — always-on spare machine / Raspberry Pi / free-tier VM
 

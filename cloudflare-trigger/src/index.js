@@ -5,19 +5,32 @@
  * calls the GitHub Actions `workflow_dispatch` API every 15 minutes instead. The Python
  * bot still runs on GitHub Actions — this only replaces the clock.
  *
+ * Clock: a Durable Object alarm (SQLite-backed, included in the Workers Free plan) that
+ * re-arms itself for the next quarter-hour (00/15/30/45 UTC). A regular Workers Cron
+ * Trigger is NOT used because the account's 5 free cron-trigger slots are already taken
+ * by another Worker (ema200-sweep-reclaim-bot). If a slot is ever freed, uncomment
+ * `[triggers] crons` in wrangler.toml — the `scheduled` handler below is ready.
+ *
  * Secrets (set with `wrangler secret put`, never committed):
  *   GITHUB_DISPATCH_TOKEN  fine-grained GitHub PAT: repo OLQuan/smc-15m-telegram-bot,
  *                          permission "Actions: Read and write" (nothing else).
- *   TRIGGER_KEY            optional random string for the guarded POST /trigger test endpoint.
+ *   TRIGGER_KEY            random string protecting POST /trigger, POST /arm, GET /status.
  *
- * Free plan friendly: each invocation does 1-3 tiny HTTPS calls (well under the 10 ms CPU cap).
+ * Endpoints:
+ *   GET  /            public health check (no secrets)
+ *   GET  /status      (auth) alarm + GitHub token config status
+ *   POST /arm         (auth) arm/re-arm the 15-minute alarm (run once after deploy)
+ *   POST /trigger     (auth) dispatch a scan now (also makes sure the alarm is armed)
  */
+
+import { DurableObject } from "cloudflare:workers";
 
 const OWNER = "OLQuan";
 const REPO = "smc-15m-telegram-bot";
 const WORKFLOW = "smc-bot.yml";
 const REF = "main";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const SLOT_MS = 15 * 60 * 1000;
 
 function ghHeaders(env) {
   return {
@@ -84,8 +97,51 @@ async function dispatchScan(env, reason) {
   }
 }
 
+/** Timestamp (ms) of the next quarter-hour boundary UTC (00/15/30/45 minutes). */
+export function nextSlotTime(now = Date.now()) {
+  return Math.floor(now / SLOT_MS) * SLOT_MS + SLOT_MS;
+}
+
+/** One singleton Durable Object whose only job is to hold the self-renewing alarm. */
+export class Scheduler extends DurableObject {
+  /** Make sure an alarm is set for the next quarter-hour; keep an already-armed one. */
+  async arm() {
+    const existing = await this.ctx.storage.getAlarm();
+    if (existing === null) {
+      const next = nextSlotTime();
+      await this.ctx.storage.setAlarm(next);
+      console.log(`alarm armed for ${new Date(next).toISOString()}`);
+      return { armed: true, alarm_utc: new Date(next).toISOString() };
+    }
+    return { armed: false, alarm_utc: new Date(existing).toISOString() };
+  }
+
+  async alarm() {
+    // Re-arm first so a failed dispatch can never stop the clock.
+    const next = nextSlotTime(Date.now());
+    await this.ctx.storage.setAlarm(next);
+    const slot = new Date(next - SLOT_MS).toISOString();
+    const out = await dispatchScan(this.env, `alarm ${slot}`);
+    console.log(JSON.stringify({ event: "alarm", slot_utc: slot, next_alarm_utc: new Date(next).toISOString(), ...out }));
+  }
+
+  async status() {
+    const alarm = await this.ctx.storage.getAlarm();
+    return { alarm_utc: alarm ? new Date(alarm).toISOString() : null };
+  }
+}
+
+async function schedulerStub(env) {
+  const id = env.SCHEDULER.idFromName("smc-15m-clock");
+  return env.SCHEDULER.get(id);
+}
+
+function isAuthorized(request, env) {
+  return Boolean(env.TRIGGER_KEY) && (request.headers.get("Authorization") || "") === `Bearer ${env.TRIGGER_KEY}`;
+}
+
 export default {
-  /** Cron Trigger: every 15 minutes (0, 15, 30, 45 UTC). */
+  /** Optional fallback clock if a Workers Cron Trigger slot becomes free. */
   async scheduled(controller, env, ctx) {
     const out = dispatchScan(env, `cron ${controller.cron}`);
     ctx.waitUntil(out);
@@ -99,14 +155,34 @@ export default {
       if (request.method !== "POST") {
         return new Response("POST only\n", { status: 405, headers: { Allow: "POST" } });
       }
-      if (!env.TRIGGER_KEY) {
-        return new Response("manual trigger disabled (TRIGGER_KEY not set)\n", { status: 404 });
-      }
-      if ((request.headers.get("Authorization") || "") !== `Bearer ${env.TRIGGER_KEY}`) {
-        return new Response("forbidden\n", { status: 403 });
-      }
+      if (!isAuthorized(request, env)) return new Response("forbidden\n", { status: 403 });
+      // A manual trigger also (re)arms the clock, so testing doubles as setup.
+      const stub = await schedulerStub(env);
+      const alarm = await stub.arm();
       const out = await dispatchScan(env, "manual /trigger");
-      return Response.json(out, { status: out.dispatched ? 200 : 409 });
+      return Response.json({ ...out, ...alarm }, { status: out.dispatched ? 200 : 409 });
+    }
+
+    if (url.pathname === "/arm") {
+      if (request.method !== "POST") {
+        return new Response("POST only\n", { status: 405, headers: { Allow: "POST" } });
+      }
+      if (!isAuthorized(request, env)) return new Response("forbidden\n", { status: 403 });
+      const stub = await schedulerStub(env);
+      return Response.json(await stub.arm());
+    }
+
+    if (url.pathname === "/status") {
+      if (!isAuthorized(request, env)) return new Response("forbidden\n", { status: 403 });
+      const stub = await schedulerStub(env);
+      const s = await stub.status();
+      return Response.json({
+        ok: true,
+        clock: "durable-object-alarm",
+        ...s,
+        github_token_configured: Boolean(env.GITHUB_DISPATCH_TOKEN),
+        time_utc: new Date().toISOString(),
+      });
     }
 
     if (url.pathname === "/" || url.pathname === "/health") {
@@ -115,7 +191,8 @@ export default {
         service: "smc-15m-trigger",
         repo: `${OWNER}/${REPO}`,
         workflow: WORKFLOW,
-        cron: "*/15 * * * *",
+        clock: "durable-object-alarm",
+        interval_minutes: 15,
         time_utc: new Date().toISOString(),
       });
     }

@@ -4,8 +4,20 @@ compatibility_date = "2026-12-28"
 workers_dev = true
 preview_urls = false
 
-[triggers]
-crons = ["*/15 * * * *"]
+# The account's 5 free Workers Cron Trigger slots are already used by another Worker
+# (ema200-sweep-reclaim-bot), so the 15-minute clock is a self-renewing Durable Object
+# alarm instead (SQLite-backed Durable Objects are included in the Workers Free plan).
+# If a cron slot ever frees up, uncomment this block to add a second, redundant clock:
+# [triggers]
+# crons = ["*/15 * * * *"]
+
+[[durable_objects.bindings]]
+name = "SCHEDULER"
+class_name = "Scheduler"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Scheduler"]
 
 [observability]
 enabled = true
