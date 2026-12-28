@@ -1,0 +1,15 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+
+# runtime files
+state.json.tmp
+state.json.lock
+state.json.owner
+bot.log
+bot.log.1
+preview_out.txt
