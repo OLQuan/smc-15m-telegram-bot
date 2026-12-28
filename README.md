@@ -62,6 +62,7 @@ Scanned 15 symbols — no valid SMC setup formed on this scan.
 
 - **Time** is the moment of the scan in Lagos (UTC+1, 12-hour clock); **Date** is DD/MM/YY.
 - It is **not** sent when the scan alerted a setup, when a found setup failed to send (it is retried next scan instead), when a too-old setup was skipped, or on the silent first (seeding) run.
+- Sent **at most once per 15-minute slot** (`state.json` → `last_no_setup_slot`): a duplicate or retried scan in the same slot (e.g. an external trigger plus a late GitHub schedule tick) never double-posts the notice. Failed deliveries are not retried; the next slot reports again.
 - With a scan every 15 minutes that is up to **96 messages a day** — including weekends and holidays, when markets are closed and the message simply confirms the bot is running.
 - Turn it off with `NOTIFY_NO_SETUP=0` (local `.env`, or GitHub → Settings → Secrets and variables → Actions → Variables / workflow env) or `--no-idle-alert`.
 

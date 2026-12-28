@@ -230,12 +230,18 @@ def run() -> int:
     check(state["open_setups"] == [] and state["stats"]["tp"] == 1, "open list empty, stats.tp = 1")
     check(res6["no_setup"] == 1, "TP scan with no new setup reports no-setup notice")
 
-    print("[6] repeat scan after TP: nothing re-sent, only a fresh no-setup notice")
-    clock["now"] = t(6, 46)
+    print("[6] repeat scan after TP: same 15m slot → no duplicate notice; next slot → fresh notice")
+    clock["now"] = t(6, 46)                                      # same 06:45 slot as the TP scan
     res7 = scan_once(cfg, state, feed)
-    check(res7["resolved"] == 0 and res7["sent"] == 0, "no re-send after resolution")
-    check(sender.count("TAKE PROFIT HIT") == 1 and sender.count("NO SETUP FORMED") == 5
-          and len(sender.messages) == 8, "only the no-setup notice was added")
+    check(res7["resolved"] == 0 and res7["sent"] == 0 and res7["no_setup"] == 0,
+          "no re-send after resolution; duplicate scan in the same slot stays quiet")
+    check(len(sender.messages) == 7, "no extra message for a duplicate scan in the same 15m slot")
+    clock["now"] = t(7, 2)                                       # new 07:00 slot
+    res7b = scan_once(cfg, state, feed)
+    check(res7b["resolved"] == 0 and res7b["sent"] == 0, "nothing re-sent after resolution")
+    check(res7b["no_setup"] == 1 and sender.count("TAKE PROFIT HIT") == 1
+          and sender.count("NO SETUP FORMED") == 5 and len(sender.messages) == 8,
+          "only the no-setup notice was added for the new slot")
 
     # ── 7) failed Telegram send → not marked as sent → retried next scan ─────
     print("[7] Telegram failure on alert → retried next scan, no false 'no setup' notice")
@@ -480,6 +486,14 @@ def run() -> int:
     check("no-setup notice sent" in smc_bot.scan_summary(res_ok)
           and "no-setup notice sent" not in smc_bot.scan_summary(res_fail),
           "scan_summary mentions the notice only when it was sent")
+    clock["now"] = t(4, 34)                                      # same 04:30 slot again
+    res_dup = scan_once(cfg_on, state2, feed)
+    check(res_dup["new"] == 0 and res_dup["no_setup"] == 0 and sender2.count("NO SETUP FORMED") == 1,
+          "duplicate scan in the same 15m slot does not resend the notice")
+    clock["now"] = t(4, 46)                                      # next slot (04:45)
+    res_next = scan_once(cfg_on, state2, feed)
+    check(res_next["no_setup"] == 1 and sender2.count("NO SETUP FORMED") == 2
+          and state2["stats"]["no_setup"] == 2, "next 15m slot sends a fresh no-setup notice")
 
     print("\nRESULT:", "ALL PASS" if ok else "SOME FAILED")
     return 0 if ok else 1

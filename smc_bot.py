@@ -36,7 +36,8 @@ How it works
     both SL and TP after fill, SL is assumed first.
   - Every normal scan that finds no new setup sends a short "NO SETUP FORMED" message (time/date
     in Lagos) so you know the bot is alive. The silent seeding scan and scans where a setup
-    formed but failed to send never claim "no setup".
+    formed but failed to send never claim "no setup". At most one notice per 15-minute slot,
+    so duplicate/retried runs inside the same slot never double-post.
 
 Environment (.env file beside this script, or real env vars / GitHub secrets)
   TELEGRAM_BOT_TOKEN   from @BotFather
@@ -176,7 +177,7 @@ def new_state() -> dict:
     return {"version": STATE_VERSION, "initialized": False, "symbols": {},
             "alerts_sent": [], "open_setups": [],
             "stats": {"alerts": 0, "tp": 0, "sl": 0, "no_setup": 0},
-            "last_scan_utc": None}
+            "last_no_setup_slot": None, "last_scan_utc": None}
 
 
 def load_state(path: str) -> dict:
@@ -197,6 +198,7 @@ def load_state(path: str) -> dict:
     st["stats"].setdefault("tp", 0)
     st["stats"].setdefault("sl", 0)
     st["stats"].setdefault("no_setup", 0)
+    st.setdefault("last_no_setup_slot", None)
     return st
 
 
@@ -609,14 +611,21 @@ def scan_once(cfg: RunConfig, state: dict, fetch_fn=fetch_data) -> dict:
 
     # ── 3) every quiet scan gets a "no setup formed" notice (proof the bot is alive) ──
     # Skipped on the silent seeding run and whenever a setup was found (new > 0 covers
-    # sent, failed and too-old setups), so the notice is never sent falsely.
+    # sent, failed and too-old setups), so the notice is never sent falsely. Also sent at
+    # most once per 15-minute slot, so duplicate/retried runs in the same slot (manual
+    # dispatch + schedule, cron retries) never double-post the same "no setup" message.
     if cfg.notify_no_setup and not first_run and res["new"] == 0 and res["sent"] == 0:
-        msg = build_no_setup_message(now.to_pydatetime(), cfg.symbols, checked=res["symbols"])
-        if cfg.sender(msg):
-            res["no_setup"] = 1
-            state["stats"]["no_setup"] = int(state["stats"].get("no_setup", 0)) + 1
+        slot = now.floor("15min").isoformat()
+        if state.get("last_no_setup_slot") == slot:
+            log(f"no-setup notice already sent for the {slot} slot — duplicate scan, notice skipped")
         else:
-            log("[warn] no-setup notice not delivered — not retried (next scan will report again)")
+            msg = build_no_setup_message(now.to_pydatetime(), cfg.symbols, checked=res["symbols"])
+            if cfg.sender(msg):
+                res["no_setup"] = 1
+                state["last_no_setup_slot"] = slot
+                state["stats"]["no_setup"] = int(state["stats"].get("no_setup", 0)) + 1
+            else:
+                log("[warn] no-setup notice not delivered — not retried (next scan will report again)")
 
     _persist(cfg, state)
     return res
