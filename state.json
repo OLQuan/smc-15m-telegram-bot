@@ -3,77 +3,77 @@
   "initialized": true,
   "symbols": {
     "EURUSD": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 39
     },
     "GBPUSD": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 63
     },
     "USDJPY": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 49
     },
     "USDCHF": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 39
     },
     "USDCAD": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 38
     },
     "AUDUSD": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 43
     },
     "NZDUSD": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 53
     },
     "GC": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 31
     },
     "6E": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 32
     },
     "6B": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 35
     },
     "6J": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 29
     },
     "6A": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 33
     },
     "6C": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 33
     },
     "6S": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 35
     },
     "6N": {
-      "last_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_bar_utc": "2026-12-29T18:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 40
     }
@@ -717,7 +717,7 @@
       "created_bar_utc": "2026-12-29T16:00:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": "2026-12-29T18:30:00+00:00",
+      "last_eval_bar_utc": "2026-12-29T18:45:00+00:00",
       "result": null
     }
   ],
@@ -725,8 +725,8 @@
     "alerts": 51,
     "tp": 2,
     "sl": 4,
-    "no_setup": 100
+    "no_setup": 101
   },
-  "last_scan_utc": "2026-12-29T18:46:28.975553+00:00",
-  "last_no_setup_slot": "2026-12-29T18:45:00+00:00"
+  "last_scan_utc": "2026-12-29T19:00:31.006790+00:00",
+  "last_no_setup_slot": "2026-12-29T19:00:00+00:00"
 }
