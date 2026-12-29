@@ -5,17 +5,17 @@
     "EURUSD": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 39
+      "setups_in_window": 38
     },
     "GBPUSD": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
-      "htf_state": "discount",
-      "setups_in_window": 62
+      "htf_state": "premium",
+      "setups_in_window": 61
     },
     "USDJPY": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 48
+      "setups_in_window": 47
     },
     "USDCHF": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
@@ -35,7 +35,7 @@
     "NZDUSD": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 49
+      "setups_in_window": 50
     },
     "GC": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
@@ -70,7 +70,7 @@
     "6S": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 32
+      "setups_in_window": 33
     },
     "6N": {
       "last_bar_utc": "2026-12-29T03:00:00+00:00",
@@ -672,7 +672,9 @@
     "USDCHF|1|2026-12-29T03:00:00+00:00",
     "USDCAD|1|2026-12-29T03:00:00+00:00",
     "NZDUSD|-1|2026-12-29T03:00:00+00:00",
-    "6N|-1|2026-12-29T03:00:00+00:00"
+    "6N|-1|2026-12-29T03:00:00+00:00",
+    "6A|-1|2026-12-29T03:00:00+00:00",
+    "6S|-1|2026-12-29T03:00:00+00:00"
   ],
   "open_setups": [
     {
@@ -749,14 +751,44 @@
       "filled": false,
       "last_eval_bar_utc": null,
       "result": null
+    },
+    {
+      "id": "6A|-1|2026-12-29T03:00:00+00:00",
+      "symbol": "6A",
+      "dir": -1,
+      "entry": 0.6507125049829483,
+      "tp": 0.6499999761581421,
+      "sl": 0.650950014591217,
+      "rr": 3.0,
+      "score": 75,
+      "created_bar_utc": "2026-12-29T03:00:00+00:00",
+      "expiry_bars": 60,
+      "filled": false,
+      "last_eval_bar_utc": null,
+      "result": null
+    },
+    {
+      "id": "6S|-1|2026-12-29T03:00:00+00:00",
+      "symbol": "6S",
+      "dir": -1,
+      "entry": 1.1681500375270844,
+      "tp": 1.1666500568389893,
+      "sl": 1.1686500310897827,
+      "rr": 3.0,
+      "score": 75,
+      "created_bar_utc": "2026-12-29T03:00:00+00:00",
+      "expiry_bars": 60,
+      "filled": false,
+      "last_eval_bar_utc": null,
+      "result": null
     }
   ],
   "stats": {
-    "alerts": 21,
+    "alerts": 23,
     "tp": 0,
     "sl": 1,
     "no_setup": 43
   },
-  "last_scan_utc": "2026-12-29T03:15:26.653200+00:00",
+  "last_scan_utc": "2026-12-29T03:16:42.278504+00:00",
   "last_no_setup_slot": "2026-12-29T03:00:00+00:00"
 }
