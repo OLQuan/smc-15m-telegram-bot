@@ -64,12 +64,12 @@
     },
     "6C": {
       "last_bar_utc": "2026-12-29T11:45:00+00:00",
-      "htf_state": "premium",
+      "htf_state": "equilibrium",
       "setups_in_window": 32
     },
     "6S": {
       "last_bar_utc": "2026-12-29T11:45:00+00:00",
-      "htf_state": "premium",
+      "htf_state": "discount",
       "setups_in_window": 35
     },
     "6N": {
@@ -719,6 +719,6 @@
     "sl": 3,
     "no_setup": 74
   },
-  "last_scan_utc": "2026-12-29T12:00:27.489832+00:00",
+  "last_scan_utc": "2026-12-29T12:01:22.179477+00:00",
   "last_no_setup_slot": "2026-12-29T12:00:00+00:00"
 }
