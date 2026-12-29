@@ -35,7 +35,7 @@
     "NZDUSD": {
       "last_bar_utc": "2026-12-29T14:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 53
+      "setups_in_window": 52
     },
     "GC": {
       "last_bar_utc": "2026-12-29T14:30:00+00:00",
@@ -50,7 +50,7 @@
     "6B": {
       "last_bar_utc": "2026-12-29T14:30:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 35
+      "setups_in_window": 34
     },
     "6J": {
       "last_bar_utc": "2026-12-29T14:30:00+00:00",
@@ -60,7 +60,7 @@
     "6A": {
       "last_bar_utc": "2026-12-29T14:30:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 33
+      "setups_in_window": 34
     },
     "6C": {
       "last_bar_utc": "2026-12-29T14:30:00+00:00",
@@ -733,29 +733,14 @@
       "filled": true,
       "last_eval_bar_utc": "2026-12-29T14:30:00+00:00",
       "result": null
-    },
-    {
-      "id": "6J|1|2026-12-29T14:15:00+00:00",
-      "symbol": "6J",
-      "dir": 1,
-      "entry": 0.006179625052027404,
-      "tp": 0.006182999815791845,
-      "sl": 0.006178500130772591,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-29T14:15:00+00:00",
-      "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": null,
-      "result": null
     }
   ],
   "stats": {
     "alerts": 50,
     "tp": 0,
     "sl": 4,
-    "no_setup": 83
+    "no_setup": 84
   },
-  "last_scan_utc": "2026-12-29T14:45:29.313915+00:00",
-  "last_no_setup_slot": "2026-12-29T14:30:00+00:00"
+  "last_scan_utc": "2026-12-29T14:46:31.601018+00:00",
+  "last_no_setup_slot": "2026-12-29T14:45:00+00:00"
 }
