@@ -727,22 +727,7 @@
       "created_bar_utc": "2026-12-29T07:00:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": null,
-      "result": null
-    },
-    {
-      "id": "6C|1|2026-12-29T07:00:00+00:00",
-      "symbol": "6C",
-      "dir": 1,
-      "entry": 0.6986375153064728,
-      "tp": 0.6993499994277954,
-      "sl": 0.6984000205993652,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-29T07:00:00+00:00",
-      "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": null,
+      "last_eval_bar_utc": "2026-12-29T07:15:00+00:00",
       "result": null
     },
     {
@@ -765,8 +750,8 @@
     "alerts": 31,
     "tp": 0,
     "sl": 2,
-    "no_setup": 58
+    "no_setup": 59
   },
-  "last_scan_utc": "2026-12-29T07:30:19.161392+00:00",
-  "last_no_setup_slot": "2026-12-29T07:15:00+00:00"
+  "last_scan_utc": "2026-12-29T07:31:27.480970+00:00",
+  "last_no_setup_slot": "2026-12-29T07:30:00+00:00"
 }
