@@ -35,7 +35,7 @@
     "NZDUSD": {
       "last_bar_utc": "2026-12-29T19:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 53
+      "setups_in_window": 52
     },
     "GC": {
       "last_bar_utc": "2026-12-29T19:30:00+00:00",
@@ -50,7 +50,7 @@
     "6B": {
       "last_bar_utc": "2026-12-29T19:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 35
+      "setups_in_window": 34
     },
     "6J": {
       "last_bar_utc": "2026-12-29T19:30:00+00:00",
@@ -60,7 +60,7 @@
     "6A": {
       "last_bar_utc": "2026-12-29T19:30:00+00:00",
       "htf_state": "premium",
-      "setups_in_window": 33
+      "setups_in_window": 34
     },
     "6C": {
       "last_bar_utc": "2026-12-29T19:30:00+00:00",
@@ -727,6 +727,6 @@
     "sl": 4,
     "no_setup": 104
   },
-  "last_scan_utc": "2026-12-29T19:45:27.017518+00:00",
+  "last_scan_utc": "2026-12-29T19:46:43.835339+00:00",
   "last_no_setup_slot": "2026-12-29T19:45:00+00:00"
 }
