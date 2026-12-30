@@ -35,45 +35,45 @@
     "NZDUSD": {
       "last_bar_utc": "2026-12-30T22:00:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 51
+      "setups_in_window": 50
     },
     "GC": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 30
     },
     "6E": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 35
     },
     "6B": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 37
+      "setups_in_window": 36
     },
     "6J": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 27
     },
     "6A": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 32
+      "setups_in_window": 33
     },
     "6C": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
     "6S": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 36
     },
     "6N": {
-      "last_bar_utc": "2026-12-30T21:00:00+00:00",
+      "last_bar_utc": "2026-12-30T21:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 41
     }
@@ -758,8 +758,8 @@
     "alerts": 83,
     "tp": 3,
     "sl": 7,
-    "no_setup": 208
+    "no_setup": 209
   },
-  "last_scan_utc": "2026-12-30T22:15:17.776367+00:00",
-  "last_no_setup_slot": "2026-12-30T22:00:00+00:00"
+  "last_scan_utc": "2026-12-30T22:16:28.907028+00:00",
+  "last_no_setup_slot": "2026-12-30T22:15:00+00:00"
 }
