@@ -38,7 +38,7 @@
       "setups_in_window": 51
     },
     "GC": {
-      "last_bar_utc": "2026-12-30T15:00:00+00:00",
+      "last_bar_utc": "2026-12-30T15:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 30
     },
@@ -60,10 +60,10 @@
     "6A": {
       "last_bar_utc": "2026-12-30T15:45:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 32
+      "setups_in_window": 31
     },
     "6C": {
-      "last_bar_utc": "2026-12-30T15:00:00+00:00",
+      "last_bar_utc": "2026-12-30T15:45:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
@@ -786,8 +786,8 @@
     "alerts": 82,
     "tp": 3,
     "sl": 6,
-    "no_setup": 183
+    "no_setup": 184
   },
-  "last_scan_utc": "2026-12-30T16:00:27.032875+00:00",
-  "last_no_setup_slot": "2026-12-30T15:45:00+00:00"
+  "last_scan_utc": "2026-12-30T16:01:28.156971+00:00",
+  "last_no_setup_slot": "2026-12-30T16:00:00+00:00"
 }
