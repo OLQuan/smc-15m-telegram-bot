@@ -3,77 +3,77 @@
   "initialized": true,
   "symbols": {
     "EURUSD": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 39
     },
     "GBPUSD": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 61
     },
     "USDJPY": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 47
     },
     "USDCHF": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 39
     },
     "USDCAD": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 37
     },
     "AUDUSD": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 39
     },
     "NZDUSD": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 50
     },
     "GC": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 31
     },
     "6E": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 33
     },
     "6B": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 36
     },
     "6J": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 30
     },
     "6A": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 33
     },
     "6C": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 33
     },
     "6S": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 35
     },
     "6N": {
-      "last_bar_utc": "2026-12-30T01:00:00+00:00",
+      "last_bar_utc": "2026-12-30T01:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 41
     }
@@ -714,21 +714,6 @@
   ],
   "open_setups": [
     {
-      "id": "NZDUSD|1|2026-12-30T00:45:00+00:00",
-      "symbol": "NZDUSD",
-      "dir": 1,
-      "entry": 0.5363443046808243,
-      "tp": 0.5370569229125977,
-      "sl": 0.5361067652702332,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-30T00:45:00+00:00",
-      "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": "2026-12-30T01:00:00+00:00",
-      "result": null
-    },
-    {
       "id": "EURUSD|1|2026-12-30T00:45:00+00:00",
       "symbol": "EURUSD",
       "dir": 1,
@@ -739,8 +724,8 @@
       "score": 75,
       "created_bar_utc": "2026-12-30T00:45:00+00:00",
       "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": "2026-12-30T01:00:00+00:00",
+      "filled": true,
+      "last_eval_bar_utc": "2026-12-30T01:15:00+00:00",
       "result": null
     },
     {
@@ -755,7 +740,7 @@
       "created_bar_utc": "2026-12-30T01:00:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": null,
+      "last_eval_bar_utc": "2026-12-30T01:15:00+00:00",
       "result": null
     }
   ],
@@ -763,8 +748,8 @@
     "alerts": 59,
     "tp": 3,
     "sl": 4,
-    "no_setup": 125
+    "no_setup": 126
   },
-  "last_scan_utc": "2026-12-30T01:16:26.883457+00:00",
-  "last_no_setup_slot": "2026-12-30T01:15:00+00:00"
+  "last_scan_utc": "2026-12-30T01:30:30.671359+00:00",
+  "last_no_setup_slot": "2026-12-30T01:30:00+00:00"
 }
