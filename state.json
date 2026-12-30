@@ -3,79 +3,79 @@
   "initialized": true,
   "symbols": {
     "EURUSD": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 42
     },
     "GBPUSD": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 63
     },
     "USDJPY": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 48
     },
     "USDCHF": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 40
     },
     "USDCAD": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 39
     },
     "AUDUSD": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 39
     },
     "NZDUSD": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 51
+      "setups_in_window": 50
     },
     "GC": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 30
     },
     "6E": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
     "6B": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 37
+      "setups_in_window": 36
     },
     "6J": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 27
     },
     "6A": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:00:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 31
+      "setups_in_window": 32
     },
     "6C": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
     "6S": {
-      "last_bar_utc": "2026-12-30T15:00:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 36
     },
     "6N": {
-      "last_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 40
+      "setups_in_window": 41
     }
   },
   "alerts_sent": [
@@ -730,7 +730,8 @@
     "NZDUSD|1|2026-12-30T14:30:00+00:00",
     "6E|1|2026-12-30T14:30:00+00:00",
     "6S|1|2026-12-30T14:30:00+00:00",
-    "6N|1|2026-12-30T15:00:00+00:00"
+    "6N|1|2026-12-30T15:00:00+00:00",
+    "6N|1|2026-12-30T15:15:00+00:00"
   ],
   "open_setups": [
     {
@@ -745,22 +746,7 @@
       "created_bar_utc": "2026-12-30T14:30:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": "2026-12-30T15:15:00+00:00",
-      "result": null
-    },
-    {
-      "id": "USDJPY|-1|2026-12-30T14:30:00+00:00",
-      "symbol": "USDJPY",
-      "dir": -1,
-      "entry": 162.44974517822266,
-      "tp": 162.2239990234375,
-      "sl": 162.52499389648438,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-30T14:30:00+00:00",
-      "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_eval_bar_utc": "2026-12-30T15:30:00+00:00",
       "result": null
     },
     {
@@ -775,31 +761,31 @@
       "created_bar_utc": "2026-12-30T14:30:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_eval_bar_utc": "2026-12-30T15:30:00+00:00",
       "result": null
     },
     {
-      "id": "6N|1|2026-12-30T15:00:00+00:00",
+      "id": "6N|1|2026-12-30T15:15:00+00:00",
       "symbol": "6N",
       "dir": 1,
-      "entry": 0.5369624942541122,
-      "tp": 0.5378999710083008,
+      "entry": 0.5369749963283539,
+      "tp": 0.5379499793052673,
       "sl": 0.5366500020027161,
       "rr": 3.0,
       "score": 75,
-      "created_bar_utc": "2026-12-30T15:00:00+00:00",
+      "created_bar_utc": "2026-12-30T15:15:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": "2026-12-30T15:15:00+00:00",
+      "last_eval_bar_utc": null,
       "result": null
     }
   ],
   "stats": {
-    "alerts": 79,
+    "alerts": 80,
     "tp": 3,
     "sl": 6,
     "no_setup": 182
   },
-  "last_scan_utc": "2026-12-30T15:31:22.696673+00:00",
+  "last_scan_utc": "2026-12-30T15:45:27.532268+00:00",
   "last_no_setup_slot": "2026-12-30T15:30:00+00:00"
 }
