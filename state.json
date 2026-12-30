@@ -43,7 +43,7 @@
       "setups_in_window": 30
     },
     "6E": {
-      "last_bar_utc": "2026-12-30T15:30:00+00:00",
+      "last_bar_utc": "2026-12-30T15:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
@@ -58,7 +58,7 @@
       "setups_in_window": 27
     },
     "6A": {
-      "last_bar_utc": "2026-12-30T15:00:00+00:00",
+      "last_bar_utc": "2026-12-30T15:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 32
     },
@@ -763,29 +763,14 @@
       "filled": false,
       "last_eval_bar_utc": "2026-12-30T15:30:00+00:00",
       "result": null
-    },
-    {
-      "id": "6N|1|2026-12-30T15:15:00+00:00",
-      "symbol": "6N",
-      "dir": 1,
-      "entry": 0.5369749963283539,
-      "tp": 0.5379499793052673,
-      "sl": 0.5366500020027161,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-30T15:15:00+00:00",
-      "expiry_bars": 60,
-      "filled": false,
-      "last_eval_bar_utc": null,
-      "result": null
     }
   ],
   "stats": {
     "alerts": 80,
     "tp": 3,
     "sl": 6,
-    "no_setup": 182
+    "no_setup": 183
   },
-  "last_scan_utc": "2026-12-30T15:45:27.532268+00:00",
-  "last_no_setup_slot": "2026-12-30T15:30:00+00:00"
+  "last_scan_utc": "2026-12-30T15:46:28.706965+00:00",
+  "last_no_setup_slot": "2026-12-30T15:45:00+00:00"
 }
