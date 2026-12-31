@@ -38,42 +38,42 @@
       "setups_in_window": 52
     },
     "GC": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 30
     },
     "6E": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 38
     },
     "6B": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 36
     },
     "6J": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 27
     },
     "6A": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 31
     },
     "6C": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
     "6S": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 34
     },
     "6N": {
-      "last_bar_utc": "2026-12-31T17:00:00+00:00",
+      "last_bar_utc": "2026-12-31T18:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 40
     }
@@ -753,29 +753,13 @@
     "6A|1|2026-12-31T15:00:00+00:00",
     "AUDUSD|-1|2026-12-31T17:30:00+00:00"
   ],
-  "open_setups": [
-    {
-      "id": "6A|1|2026-12-31T15:00:00+00:00",
-      "symbol": "6A",
-      "dir": 1,
-      "entry": 0.6477750092744827,
-      "tp": 0.6492000222206116,
-      "sl": 0.6473000049591064,
-      "rr": 3.0,
-      "score": 75,
-      "created_bar_utc": "2026-12-31T15:00:00+00:00",
-      "expiry_bars": 60,
-      "filled": true,
-      "last_eval_bar_utc": "2026-12-31T17:00:00+00:00",
-      "result": null
-    }
-  ],
+  "open_setups": [],
   "stats": {
     "alerts": 97,
     "tp": 3,
-    "sl": 7,
+    "sl": 8,
     "no_setup": 289
   },
-  "last_scan_utc": "2026-12-31T18:15:26.761157+00:00",
+  "last_scan_utc": "2026-12-31T18:16:25.716769+00:00",
   "last_no_setup_slot": "2026-12-31T18:15:00+00:00"
 }
