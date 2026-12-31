@@ -3,39 +3,39 @@
   "initialized": true,
   "symbols": {
     "EURUSD": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 41
     },
     "GBPUSD": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 63
     },
     "USDJPY": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 47
     },
     "USDCHF": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 41
     },
     "USDCAD": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 40
     },
     "AUDUSD": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 40
+      "setups_in_window": 41
     },
     "NZDUSD": {
-      "last_bar_utc": "2026-12-31T17:15:00+00:00",
+      "last_bar_utc": "2026-12-31T17:30:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 52
+      "setups_in_window": 51
     },
     "GC": {
       "last_bar_utc": "2026-12-31T17:00:00+00:00",
@@ -50,7 +50,7 @@
     "6B": {
       "last_bar_utc": "2026-12-31T17:00:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 36
+      "setups_in_window": 35
     },
     "6J": {
       "last_bar_utc": "2026-12-31T17:00:00+00:00",
@@ -60,7 +60,7 @@
     "6A": {
       "last_bar_utc": "2026-12-31T17:00:00+00:00",
       "htf_state": "discount",
-      "setups_in_window": 31
+      "setups_in_window": 32
     },
     "6C": {
       "last_bar_utc": "2026-12-31T17:00:00+00:00",
@@ -750,7 +750,8 @@
     "AUDUSD|1|2026-12-31T11:15:00+00:00",
     "GC|1|2026-12-31T13:30:00+00:00",
     "6C|-1|2026-12-31T13:15:00+00:00",
-    "6A|1|2026-12-31T15:00:00+00:00"
+    "6A|1|2026-12-31T15:00:00+00:00",
+    "AUDUSD|-1|2026-12-31T17:30:00+00:00"
   ],
   "open_setups": [
     {
@@ -767,14 +768,29 @@
       "filled": true,
       "last_eval_bar_utc": "2026-12-31T17:00:00+00:00",
       "result": null
+    },
+    {
+      "id": "AUDUSD|-1|2026-12-31T17:30:00+00:00",
+      "symbol": "AUDUSD",
+      "dir": -1,
+      "entry": 0.6494361609220505,
+      "tp": 0.6479201316833496,
+      "sl": 0.6499415040016174,
+      "rr": 3.0,
+      "score": 75,
+      "created_bar_utc": "2026-12-31T17:30:00+00:00",
+      "expiry_bars": 60,
+      "filled": false,
+      "last_eval_bar_utc": null,
+      "result": null
     }
   ],
   "stats": {
-    "alerts": 96,
+    "alerts": 97,
     "tp": 3,
     "sl": 7,
     "no_setup": 286
   },
-  "last_scan_utc": "2026-12-31T17:31:28.858680+00:00",
+  "last_scan_utc": "2026-12-31T17:45:20.526878+00:00",
   "last_no_setup_slot": "2026-12-31T17:30:00+00:00"
 }
