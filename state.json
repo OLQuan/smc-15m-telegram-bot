@@ -774,7 +774,7 @@
       "created_bar_utc": "2026-12-31T06:45:00+00:00",
       "expiry_bars": 60,
       "filled": false,
-      "last_eval_bar_utc": null,
+      "last_eval_bar_utc": "2026-12-31T07:00:00+00:00",
       "result": null
     }
   ],
@@ -782,8 +782,8 @@
     "alerts": 90,
     "tp": 3,
     "sl": 7,
-    "no_setup": 245
+    "no_setup": 246
   },
-  "last_scan_utc": "2026-12-31T07:30:27.619843+00:00",
-  "last_no_setup_slot": "2026-12-31T07:15:00+00:00"
+  "last_scan_utc": "2026-12-31T07:31:21.886299+00:00",
+  "last_no_setup_slot": "2026-12-31T07:30:00+00:00"
 }
