@@ -23,17 +23,17 @@
       "setups_in_window": 40
     },
     "USDCAD": {
-      "last_bar_utc": "2026-12-31T22:00:00+00:00",
+      "last_bar_utc": "2027-01-01T00:00:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 39
     },
     "AUDUSD": {
-      "last_bar_utc": "2026-12-31T22:00:00+00:00",
+      "last_bar_utc": "2027-01-01T00:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 40
     },
     "NZDUSD": {
-      "last_bar_utc": "2026-12-31T22:00:00+00:00",
+      "last_bar_utc": "2027-01-01T00:00:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 50
     },
@@ -775,8 +775,8 @@
     "alerts": 98,
     "tp": 3,
     "sl": 8,
-    "no_setup": 312
+    "no_setup": 313
   },
-  "last_scan_utc": "2027-01-01T00:00:18.116293+00:00",
-  "last_no_setup_slot": "2027-01-01T00:00:00+00:00"
+  "last_scan_utc": "2027-01-01T00:15:41.996103+00:00",
+  "last_no_setup_slot": "2027-01-01T00:15:00+00:00"
 }
