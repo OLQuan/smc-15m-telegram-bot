@@ -8,7 +8,7 @@
       "setups_in_window": 39
     },
     "GBPUSD": {
-      "last_bar_utc": "2027-01-01T04:15:00+00:00",
+      "last_bar_utc": "2027-01-01T04:30:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 62
     },
@@ -775,8 +775,8 @@
     "alerts": 98,
     "tp": 3,
     "sl": 8,
-    "no_setup": 330
+    "no_setup": 331
   },
-  "last_scan_utc": "2027-01-01T04:31:21.071185+00:00",
-  "last_no_setup_slot": "2027-01-01T04:30:00+00:00"
+  "last_scan_utc": "2027-01-01T04:45:22.467665+00:00",
+  "last_no_setup_slot": "2027-01-01T04:45:00+00:00"
 }
