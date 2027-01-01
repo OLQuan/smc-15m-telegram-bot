@@ -13,7 +13,7 @@
       "setups_in_window": 62
     },
     "USDJPY": {
-      "last_bar_utc": "2027-01-01T19:15:00+00:00",
+      "last_bar_utc": "2027-01-01T19:30:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 47
     },
@@ -745,8 +745,8 @@
     "alerts": 98,
     "tp": 3,
     "sl": 8,
-    "no_setup": 390
+    "no_setup": 391
   },
-  "last_scan_utc": "2027-01-01T19:31:22.449605+00:00",
-  "last_no_setup_slot": "2027-01-01T19:30:00+00:00"
+  "last_scan_utc": "2027-01-01T19:45:20.291222+00:00",
+  "last_no_setup_slot": "2027-01-01T19:45:00+00:00"
 }
