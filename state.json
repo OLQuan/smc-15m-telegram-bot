@@ -13,7 +13,7 @@
       "setups_in_window": 62
     },
     "USDJPY": {
-      "last_bar_utc": "2027-01-01T13:00:00+00:00",
+      "last_bar_utc": "2027-01-01T13:15:00+00:00",
       "htf_state": "premium",
       "setups_in_window": 47
     },
@@ -28,12 +28,12 @@
       "setups_in_window": 39
     },
     "AUDUSD": {
-      "last_bar_utc": "2027-01-01T13:00:00+00:00",
+      "last_bar_utc": "2027-01-01T13:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 40
     },
     "NZDUSD": {
-      "last_bar_utc": "2027-01-01T13:00:00+00:00",
+      "last_bar_utc": "2027-01-01T13:15:00+00:00",
       "htf_state": "discount",
       "setups_in_window": 51
     },
@@ -227,7 +227,6 @@
     "USDJPY|-1|2026-12-25T00:45:00+00:00",
     "USDJPY|-1|2026-12-25T06:45:00+00:00",
     "USDJPY|1|2026-12-28T01:00:00+00:00",
-    "USDCHF|1|2026-11-17T13:30:00+00:00",
     "USDCHF|-1|2026-11-17T15:30:00+00:00",
     "USDCHF|-1|2026-11-20T09:30:00+00:00",
     "USDCHF|1|2026-11-23T10:00:00+00:00",
@@ -753,8 +752,8 @@
     "alerts": 98,
     "tp": 3,
     "sl": 8,
-    "no_setup": 365
+    "no_setup": 366
   },
-  "last_scan_utc": "2027-01-01T13:16:19.023087+00:00",
-  "last_no_setup_slot": "2027-01-01T13:15:00+00:00"
+  "last_scan_utc": "2027-01-01T13:30:23.483902+00:00",
+  "last_no_setup_slot": "2027-01-01T13:30:00+00:00"
 }
